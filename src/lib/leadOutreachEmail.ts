@@ -1,3 +1,4 @@
+import { CALENDLY_URL } from "./calendly";
 import { sanitizeCompanyName } from "./leadWebsiteExtract";
 import { resolveImplementationIdeas } from "./leadSegmentSolutions";
 import {
@@ -23,7 +24,7 @@ export type OutreachEmail = {
   bodyHtml: string;
 };
 
-export const OUTREACH_CALENDLY_URL = "https://calendly.com/buildaidev/30min";
+export const OUTREACH_CALENDLY_URL = CALENDLY_URL;
 
 const DIVIDER = "──────────────";
 const CONTACT_OPENER = "Retomo o contato — espero que estejam bem.";
@@ -135,7 +136,7 @@ ${newsBlockHtml}
 <ul style="margin:0 0 24px;padding-left:20px;">${ideasBlockHtml}</ul>
 <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0;">
 <p style="margin:0 0 8px;"><strong>Próximo passo:</strong> conversa de 30 min para priorizar <span style="color:#64748b;">(sem compromisso)</span></p>
-<p style="margin:0 0 24px;">${emailLink(OUTREACH_CALENDLY_URL, "Agendar reunião no Calendly →")}</p>
+<p style="margin:0 0 24px;">${emailLink(OUTREACH_CALENDLY_URL, "Agendar conversa →")}</p>
 <p style="margin:0;">Abraço,<br><strong>Equipe BuildAI</strong></p>
 `);
 

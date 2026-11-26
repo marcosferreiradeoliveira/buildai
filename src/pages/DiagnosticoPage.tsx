@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   Bot,
@@ -28,9 +28,8 @@ import {
 import SeoHead from "@/components/SeoHead";
 import WhatsAppCtaBand from "@/components/WhatsAppCtaBand";
 import { trackEvent } from "@/lib/analytics";
+import { CALENDLY_URL } from "@/lib/calendly";
 import buildaiLogo from "@/assets/buildai-logo-transparent.png";
-
-const calendlyUrl = "https://calendly.com/buildaidev/30min";
 const urgentCtaClass =
   "group inline-flex items-center justify-center gap-3 rounded-2xl border border-yellow-200/70 bg-gradient-to-r from-yellow-300 via-cyan-300 to-blue-400 px-6 py-4 text-base font-extrabold text-slate-950 shadow-[0_0_44px_rgba(250,204,21,0.55)] ring-2 ring-yellow-200/25 transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.02] hover:shadow-[0_0_70px_rgba(34,211,238,0.65)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-200/60";
 const urgentCtaSmallClass =
@@ -164,22 +163,6 @@ const faqs = [
       "Nós seremos os primeiros a te dizer isso logo no início da call. Não queremos desperdiçar o seu tempo nem o nosso.",
   },
 ];
-
-type CalendlyWindow = Window & {
-  Calendly?: {
-    initInlineWidget?: (options: { url: string; parentElement: HTMLElement }) => void;
-  };
-};
-
-type CalendlyMessageEvent = MessageEvent<{
-  event?: string;
-  payload?: unknown;
-}>;
-
-const isCalendlyEvent = (event: CalendlyMessageEvent): boolean =>
-  event.origin === "https://calendly.com" &&
-  typeof event.data?.event === "string" &&
-  event.data.event.startsWith("calendly.");
 
 const trackDiagnosticCta = (ctaPosition: string) => {
   trackEvent("diagnostico_cta_click", {
@@ -373,66 +356,6 @@ const RoiCalculator = () => {
 };
 
 const DiagnosticoPage = () => {
-  useEffect(() => {
-    const scriptId = "calendly-inline-widget-script";
-    const widget = document.querySelector<HTMLElement>(".calendly-inline-widget");
-    const initCalendly = () => {
-      if (!widget || widget.childElementCount > 0) return;
-      (window as CalendlyWindow).Calendly?.initInlineWidget?.({
-        url: calendlyUrl,
-        parentElement: widget,
-      });
-      trackEvent("calendly_widget_loaded", {
-        page: "diagnostico",
-        calendly_url: calendlyUrl,
-      });
-    };
-
-    const handleCalendlyMessage = (event: CalendlyMessageEvent) => {
-      if (!isCalendlyEvent(event)) return;
-
-      const calendlyEvent = event.data.event;
-      if (calendlyEvent === "calendly.profile_page_viewed") {
-        trackEvent("calendly_profile_viewed", { page: "diagnostico" });
-      }
-      if (calendlyEvent === "calendly.event_type_viewed") {
-        trackEvent("calendly_event_type_viewed", { page: "diagnostico" });
-      }
-      if (calendlyEvent === "calendly.date_and_time_selected") {
-        trackEvent("calendly_date_selected", { page: "diagnostico" });
-      }
-      if (calendlyEvent === "calendly.event_scheduled") {
-        trackEvent("calendly_event_scheduled", {
-          page: "diagnostico",
-          calendly_url: calendlyUrl,
-        });
-        trackEvent("generate_lead", {
-          page: "diagnostico",
-          method: "calendly",
-          value: 1,
-        });
-      }
-    };
-
-    window.addEventListener("message", handleCalendlyMessage);
-
-    const existingScript = document.getElementById(scriptId);
-    if (existingScript) {
-      initCalendly();
-      return () => window.removeEventListener("message", handleCalendlyMessage);
-    }
-
-    const script = document.createElement("script");
-    script.id = scriptId;
-    script.type = "text/javascript";
-    script.src = "https://assets.calendly.com/assets/external/widget.js";
-    script.async = true;
-    script.onload = initCalendly;
-    document.body.appendChild(script);
-
-    return () => window.removeEventListener("message", handleCalendlyMessage);
-  }, []);
-
   return (
     <main className="min-h-screen overflow-hidden bg-[#0B0F19] text-white">
       <SeoHead
@@ -557,7 +480,7 @@ const DiagnosticoPage = () => {
             <div className="mx-auto mt-10 max-w-5xl">
               <div className="mb-6 flex flex-col items-center justify-center gap-3 text-center">
                 <a
-                  href={calendlyUrl}
+                  href={CALENDLY_URL}
                   target="_blank"
                   rel="noreferrer"
                   onClick={() => trackDiagnosticCta("calendly_top")}
@@ -572,10 +495,10 @@ const DiagnosticoPage = () => {
                 </p>
               </div>
               <div className="overflow-hidden rounded-3xl border border-white/10 bg-white shadow-2xl">
-                <div
-                  className="calendly-inline-widget min-w-[320px]"
-                  data-url={calendlyUrl}
-                  style={{ height: 700 }}
+                <iframe
+                  src={CALENDLY_URL}
+                  title="Agendar conversa com a BuildAI"
+                  className="h-[700px] min-w-[320px] w-full"
                 />
               </div>
             </div>

@@ -116,10 +116,10 @@ Important files:
 - `api/gmail-oauth-callback.ts`
 - `api/gmail-status.ts`
 
-Calendly URL used in outreach:
+Scheduling URL used in outreach and on the site:
 
 ```text
-https://calendly.com/buildaidev/30min
+https://buildaicrm.web.app/agendar/buildaidev
 ```
 
 ## Analytics & Conversion Tracking

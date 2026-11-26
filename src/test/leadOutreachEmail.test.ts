@@ -25,11 +25,11 @@ describe("leadOutreachEmail", () => {
     expect(email.body).toContain("diagnóstico gratuito de uso de IA");
     expect(email.body).toContain("Painel de gestão");
     expect(email.body).toContain("Ideias principais:");
-    expect(email.body).toContain("https://calendly.com/buildaidev/30min");
+    expect(email.body).toContain("https://buildaicrm.web.app/agendar/buildaidev");
     expect(email.body).toContain("https://buildai.dev.br/lp/modus-inovandi-tecnologia");
     expect(email.bodyHtml).toContain("<strong>diagnóstico gratuito de uso de IA</strong>");
     expect(email.bodyHtml).toContain("<strong>Painel de gestão</strong>");
-    expect(email.bodyHtml).toContain("https://calendly.com/buildaidev/30min");
+    expect(email.bodyHtml).toContain("https://buildaicrm.web.app/agendar/buildaidev");
   });
 
   it("falls back to segment ideas when none provided", () => {
