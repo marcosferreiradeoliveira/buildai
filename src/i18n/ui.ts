@@ -29,6 +29,7 @@ export type UiTranslations = {
     moreDetails: string;
     privacy: string;
     privacyLabel: string;
+    cookieNotice: string;
     nameRequired: string;
     emailRequired: string;
     emailInvalid: string;
@@ -97,6 +98,7 @@ const uiByLocale: Record<Locale, UiTranslations> = {
       moreDetails: "Adicionar mais detalhes",
       privacy: "/privacidade",
       privacyLabel: "Política de privacidade",
+      cookieNotice: "Este site usa cookies do Google Analytics.",
       nameRequired: "Nome é obrigatório",
       emailRequired: "Email é obrigatório",
       emailInvalid: "Email inválido",
@@ -164,6 +166,7 @@ const uiByLocale: Record<Locale, UiTranslations> = {
       moreDetails: "Add more details",
       privacy: "/privacidade",
       privacyLabel: "Privacy policy",
+      cookieNotice: "This site uses Google Analytics cookies.",
       nameRequired: "Name is required",
       emailRequired: "Email is required",
       emailInvalid: "Invalid email",
@@ -232,6 +235,7 @@ const uiByLocale: Record<Locale, UiTranslations> = {
       moreDetails: "Agregar más detalles",
       privacy: "/privacidade",
       privacyLabel: "Política de privacidad",
+      cookieNotice: "Este sitio usa cookies de Google Analytics.",
       nameRequired: "El nombre es obligatorio",
       emailRequired: "El email es obligatorio",
       emailInvalid: "Email inválido",

@@ -181,6 +181,10 @@ const FooterSection = ({ content }: FooterSectionProps) => {
             {COMPANY_CNPJ ? <span>{COMPANY_CNPJ}</span> : null}
             <Link to={ui.footer.privacy} className="hover:text-foreground">{ui.footer.privacyLabel}</Link>
           </div>
+          <p>
+            {ui.footer.cookieNotice}{" "}
+            <Link to={ui.footer.privacy} className="hover:text-foreground underline">{ui.footer.privacyLabel}</Link>
+          </p>
           <p>© {new Date().getFullYear()} {content.copyrightName}. {ui.footer.rightsReserved}</p>
         </div>
       </div>

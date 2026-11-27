@@ -71,9 +71,9 @@ const portfolioHtmlPlugin = (): Plugin => ({
       {
         file: "dist/privacidade/index.html",
         title: "Política de privacidade | BuildAI",
-        description: "Como a BuildAI usa o Google Analytics e os dados enviados pelo formulário de contato.",
+        description: "Como a BuildAI trata dados pessoais no site e no atendimento, em conformidade com a LGPD.",
         canonical: "https://buildai.dev.br/privacidade",
-        body: "<main><h1>Política de privacidade</h1><p>Este site usa o Google Analytics para entender quais páginas são visitadas.</p><p>Os dados do formulário de contato são usados só para responder o contato, pelo WhatsApp.</p></main>",
+        body: "<main><h1>Política de Privacidade</h1><p>A BuildAI, sediada no Rio de Janeiro/RJ, descreve nesta página como coleta, utiliza, armazena e protege dados pessoais em conformidade com a LGPD.</p><h2>Controlador dos Dados</h2><h2>Quais dados coletamos e como são obtidos</h2><h2>Uso de Inteligência Artificial no Atendimento</h2><h2>Cookies e Tecnologias de Rastreamento</h2><h2>Seus Direitos como Titular de Dados</h2></main>",
       },
     ];
 

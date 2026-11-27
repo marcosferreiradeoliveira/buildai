@@ -693,9 +693,12 @@ const DiagnosticoPage = () => {
       <footer className="border-t border-white/10 px-4 py-8">
         <div className="container flex flex-col items-center justify-between gap-4 text-sm text-slate-500 sm:flex-row">
           <p>© {new Date().getFullYear()} BuildAI. Todos os direitos reservados.</p>
-          <a href="/termos" className="transition hover:text-blue-200">
-            Termos de uso
-          </a>
+          <p className="text-center sm:text-right">
+            Este site usa cookies do Google Analytics.{" "}
+            <a href="/privacidade" className="underline transition hover:text-blue-200">
+              Política de privacidade
+            </a>
+          </p>
         </div>
       </footer>
     </main>
