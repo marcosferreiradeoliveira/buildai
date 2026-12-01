@@ -694,7 +694,7 @@ const DiagnosticoPage = () => {
         <div className="container flex flex-col items-center justify-between gap-4 text-sm text-slate-500 sm:flex-row">
           <p>© {new Date().getFullYear()} BuildAI. Todos os direitos reservados.</p>
           <p className="text-center sm:text-right">
-            Este site usa cookies do Google Analytics.{" "}
+            Este site usa cookies do Google Analytics e do Meta Pixel.{" "}
             <a href="/privacidade" className="underline transition hover:text-blue-200">
               Política de privacidade
             </a>

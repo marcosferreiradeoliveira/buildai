@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_WHATSAPP_PHONE?: string;
   /** Google Analytics 4 — ID de medição (ex.: G-XXXXXXXXXX). */
   readonly VITE_GA_MEASUREMENT_ID?: string;
+  /** Meta Pixel ID (ex.: 1458632146373575). */
+  readonly VITE_META_PIXEL_ID?: string;
 }
 
 interface ImportMeta {

@@ -124,10 +124,11 @@ https://buildaicrm.web.app/agendar/buildaidev
 
 ## Analytics & Conversion Tracking
 
-GA4 is installed in `index.html` with measurement ID:
+GA4 and Meta Pixel are installed in `index.html`:
 
 ```text
-G-1MHT8QP7FC
+GA4: G-1MHT8QP7FC
+Meta Pixel: 1458632146373575
 ```
 
 SPA pageviews are handled by:
@@ -135,7 +136,7 @@ SPA pageviews are handled by:
 - `src/components/AnalyticsPageView.tsx`
 - `src/lib/analytics.ts`
 
-Admin routes are excluded from pageview tracking.
+Admin routes are excluded from pageview tracking. WhatsApp CTAs also send Meta `Lead` / `Contact` events.
 
 The `/diagnostico` page emits funnel and conversion events:
 

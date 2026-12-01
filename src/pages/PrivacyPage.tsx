@@ -122,7 +122,7 @@ const PrivacyPage = () => {
         </p>
         <ul className="mt-2 list-disc space-y-2 pl-5">
           <li>Comunicação e mensageria: WhatsApp / Meta (para continuidade do atendimento iniciado no site).</li>
-          <li>Análise de tráfego: Google Analytics (para mensuração de audiência e páginas acessadas).</li>
+          <li>Análise de tráfego: Google Analytics (para mensuração de audiência e páginas acessadas) e Meta Pixel (para mensuração de campanhas e conversões).</li>
           <li>Provedores de nuvem, banco de dados e IA: Firebase, Supabase, OpenAI, Google (Gemini) e Anthropic (Claude), utilizados como infraestrutura tecnológica para processamento seguro de mensagens e operação dos sistemas.</li>
           <li>Autoridades públicas: mediante requisição judicial ou obrigação legal.</li>
         </ul>
@@ -132,7 +132,7 @@ const PrivacyPage = () => {
 
         <h2 className={sectionTitle}>6. Cookies e Tecnologias de Rastreamento</h2>
         <p className="mt-4">
-          Nosso site utiliza cookies e tecnologias semelhantes, incluindo o Google Analytics, para entender como os visitantes interagem com as páginas e aprimorar a navegação.
+          Nosso site utiliza cookies e tecnologias semelhantes, incluindo o Google Analytics e o Meta Pixel, para entender como os visitantes interagem com as páginas, medir campanhas e aprimorar a navegação.
         </p>
         <p className="mt-4">
           Você pode gerenciar, bloquear ou excluir cookies a qualquer momento diretamente nas configurações do seu navegador. A desativação de cookies analíticos não impede o acesso ao conteúdo institucional do site.
