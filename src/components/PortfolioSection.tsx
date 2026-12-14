@@ -50,7 +50,7 @@ const CasePicture = ({ project }: { project: ProjectItem }) => {
         height={1000}
         loading="lazy"
         decoding="async"
-        className="aspect-[16/10] w-full object-cover"
+        className="aspect-[16/10] w-full object-cover object-top"
       />
       {gallery.length > 1 ? (
         <div className="absolute bottom-3 right-3 flex gap-2">

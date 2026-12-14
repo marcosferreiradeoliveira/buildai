@@ -50,7 +50,7 @@ const pt: Record<CaseKey, CaseCopy> = {
     description:
       "Quando alguém comenta uma palavra-chave, o microsistema responde o comentário em público e manda na hora uma DM com os links. As palavras-chave ficam numa planilha e podem valer para um post específico ou para todos. Ele não manda a mesma DM duas vezes e encurta a mensagem quando ela passa do limite do Instagram.",
     outcome: "Cada comentário com a palavra-chave vira uma conversa na DM, sem ninguém precisar responder na mão.",
-    imageAlt: "Fluxo de resposta a comentários e DM no Instagram da BuildAI",
+    imageAlt: "Tela ilustrativa: comentário QUERO no Instagram e DM automática chegando",
     technologies: ["n8n", "Instagram Graph API", "Google Sheets"],
   },
   dailyMarketingReport: {
@@ -60,7 +60,7 @@ const pt: Record<CaseKey, CaseCopy> = {
     description:
       "Todo dia às 8h, o microsistema junta Meta Ads, Google Analytics, Instagram, LinkedIn, Brevo e CRM e compara com a semana anterior. A IA escreve um veredito e 3 ações usando só os números dos dados, e o relatório chega por e-mail. Às segundas sai também uma análise da semana.",
     outcome: "15 relatórios entregues em 16 dias. A manhã começa com o resumo pronto, em vez de uma rodada de painéis.",
-    imageAlt: "Relatório diário de marketing e vendas escrito por IA da BuildAI",
+    imageAlt: "Tela ilustrativa: relatório diário de marketing e vendas às 8h escrito por IA",
     technologies: ["n8n", "Meta Ads", "GA4", "Instagram", "LinkedIn", "Brevo", "CRM", "IA"],
   },
   metaLeadCrm: {
@@ -70,7 +70,7 @@ const pt: Record<CaseKey, CaseCopy> = {
     description:
       "A cada 5 minutos, o microsistema busca os leads novos dos formulários da Meta e tira os repetidos. Ele cria o contato no Brevo, coloca na lista, dispara o e-mail de boas-vindas e envia o lead ao CRM por uma integração assinada. Se algo falha, fica registrado para reprocessar.",
     outcome: "O lead entra no CRM e recebe o primeiro e-mail poucos minutos depois de preencher o formulário.",
-    imageAlt: "Fluxo de leads da Meta para CRM e e-mail da BuildAI",
+    imageAlt: "Tela ilustrativa: lead do anúncio Meta entrando no CRM e no e-mail em minutos",
     technologies: ["n8n", "Meta Lead Ads", "Brevo", "CRM"],
   },
   licitacoesRadar: {
@@ -79,7 +79,7 @@ const pt: Record<CaseKey, CaseCopy> = {
     description:
       "Todo dia, o microsistema consulta o portal público de compras e filtra pelas áreas de interesse da empresa. Uma triagem por regras tira o que está fora do escopo e acima do teto de valor definido. A IA lê a licitação, avalia a aderência e lista os documentos de habilitação exigidos. Quando a licitação é viável, prepara uma minuta de proposta e manda um resumo por e-mail.",
     outcome: "14 dias seguidos sem falha. A equipe recebe só as oportunidades que interessam, já com a leitura da licitação feita.",
-    imageAlt: "Radar de licitações públicas com IA da BuildAI",
+    imageAlt: "Tela ilustrativa: radar de licitações públicas com triagem e resumo por IA",
     technologies: ["n8n", "dados públicos de compras", "IA"],
   },
   shortVideosIa: {
@@ -566,6 +566,10 @@ const links: Record<CaseKey, { href?: string; videoUrl?: string; hidden?: boolea
 };
 
 const files: Partial<Record<CaseKey, string>> = {
+  igCommentDm: "a1-comentou-recebeu.webp",
+  dailyMarketingReport: "a2-relatorio-8h.webp",
+  metaLeadCrm: "a3-lead-crm.webp",
+  licitacoesRadar: "a4-radar-licitacoes.webp",
   whatsapp: "atendente-whatsapp.webp",
   leadgen: "leadgen.webp",
   greensky: "greensky.webp",
