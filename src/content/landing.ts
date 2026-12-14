@@ -6,9 +6,9 @@ import { getHomeCases } from "@/content/cases";
 
 export const baseLandingContent: LandingContent = {
   seo: {
-    title: "BuildAI | Microssistemas e automações para PMEs",
+    title: "BuildAI | Microssistemas e sistemas sob medida para PMEs",
     description:
-      "A BuildAI cria soluções sob medida com IA para pequenas e médias empresas: atendente de WhatsApp, geradores de conteúdo, sistemas e automações.",
+      "A BuildAI cria soluções sob medida com IA para pequenas e médias empresas: atendente de WhatsApp, geradores de conteúdo e microsistemas.",
     previewImageSrc: "/preview.jpeg",
     faviconHref: "/favicon.png",
   },
@@ -27,14 +27,14 @@ export const baseLandingContent: LandingContent = {
   hero: {
     badge: "Soluções sob medida com IA para PMEs",
     title: "Pare o retrabalho com",
-    highlightedText: "microssistemas e automações",
+    highlightedText: "microssistemas e sistemas sob medida",
     description:
       "Atendimento repetitivo no WhatsApp, planilhas copiadas à mão e o mesmo trabalho feito de novo entre equipes. A BuildAI cria o sistema pequeno que resolve o gargalo da sua operação — e você acompanha cada etapa.",
     primaryCtaLabel: "Pedir orçamento no WhatsApp",
     secondaryCtaLabel: "Ver cases",
     stats: [
       { value: "Sistemas sob medida", label: "" },
-      { value: "Automações com IA", label: "" },
+      { value: "Microsistemas com IA", label: "" },
       { value: "MicroSaaS para PME", label: "" },
     ],
   },
@@ -100,7 +100,8 @@ export const baseLandingContent: LandingContent = {
     eyebrow: "Portfólio",
     title: "Soluções que já estão rodando",
     highlightedText: "",
-    description: "Algumas soluções sob medida que a BuildAI criou para clientes e para a própria operação.",
+    description:
+      "Microsistemas que trabalham sozinhos nos bastidores da operação: respondem, organizam leads, juntam números e avisam a equipe.",
     items: getHomeCases("pt"),
   },
   contact: {
