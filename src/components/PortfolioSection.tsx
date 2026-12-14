@@ -206,6 +206,18 @@ const PortfolioSection = ({ content, sectionId = "portfolio", allCasesHref, enab
                     ) : null}
                   </h3>
                   <p className="text-muted-foreground text-sm mb-5 leading-relaxed line-clamp-3">{project.description}</p>
+                  {project.technologies?.length ? (
+                    <div className="mb-5 flex flex-wrap gap-1.5">
+                      {project.technologies.map((tech) => (
+                        <span
+                          key={tech}
+                          className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                   <div className="pt-4 border-t border-border">
                     {project.outcome ? (
                       <p className="text-sm leading-relaxed">

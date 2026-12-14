@@ -48,6 +48,7 @@ export type ProjectItem = {
   outcome?: string;
   badge?: string;
   ctaLabel?: string;
+  technologies?: string[];
   caseCategory?: CaseCategory;
   featuredOrder?: number | null;
 };

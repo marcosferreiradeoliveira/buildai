@@ -52,9 +52,9 @@ type LandingCopy = {
 
 const enCopy: LandingCopy = {
   seo: {
-    title: "BuildAI | Microsystems and automation for SMBs",
+    title: "BuildAI | Microsystems and custom systems for SMBs",
     description:
-      "BuildAI creates custom AI solutions for small and mid-sized companies: a WhatsApp attendant, content generators, systems and automations.",
+      "BuildAI creates custom AI solutions for small and mid-sized companies: a WhatsApp attendant, content generators and microsystems.",
   },
   navbar: {
     navLinks: ["Services", "Process", "Technologies", "Portfolio", "Contact"],
@@ -63,12 +63,12 @@ const enCopy: LandingCopy = {
   hero: {
     badge: "Custom AI solutions for SMBs",
     title: "Stop the rework with",
-    highlightedText: "small systems and automation",
+    highlightedText: "microsystems and custom systems",
     description:
       "The same WhatsApp replies, spreadsheets copied by hand, and work redone between teams. BuildAI creates the small system that clears the bottleneck — and you follow every step.",
     primaryCtaLabel: "Request a quote on WhatsApp",
     secondaryCtaLabel: "See cases",
-    stats: ["Custom systems", "AI automation", "MicroSaaS for SMBs"],
+    stats: ["Custom systems", "AI microsystems", "MicroSaaS for SMBs"],
   },
   services: {
     eyebrow: "For the operation",
@@ -131,7 +131,8 @@ const enCopy: LandingCopy = {
     eyebrow: "Portfolio",
     title: "Solutions already running",
     highlightedText: "",
-    description: "Some custom solutions BuildAI built for clients and for its own operation.",
+    description:
+      "Microsystems that work on their own behind the scenes: they reply, organize leads, pull numbers together and alert the team.",
   },
   contact: {
     eyebrow: "Contact",
@@ -146,9 +147,9 @@ const enCopy: LandingCopy = {
 
 const esCopy: LandingCopy = {
   seo: {
-    title: "BuildAI | Microsistemas y automatización para pymes",
+    title: "BuildAI | Microsistemas y sistemas a medida para pymes",
     description:
-      "BuildAI crea soluciones a medida con IA para pequeñas y medianas empresas: asistente de WhatsApp, generadores de contenido, sistemas y automatizaciones.",
+      "BuildAI crea soluciones a medida con IA para pequeñas y medianas empresas: asistente de WhatsApp, generadores de contenido y microsistemas.",
   },
   navbar: {
     navLinks: ["Servicios", "Proceso", "Tecnologías", "Portafolio", "Contacto"],
@@ -157,12 +158,12 @@ const esCopy: LandingCopy = {
   hero: {
     badge: "Soluciones a medida con IA para pymes",
     title: "Para el retrabajo con",
-    highlightedText: "microsistemas y automatizaciones",
+    highlightedText: "microsistemas y sistemas a medida",
     description:
       "Atención repetida en WhatsApp, planillas copiadas a mano y el mismo trabajo hecho otra vez entre equipos. BuildAI crea el sistema chico que resuelve el cuello de botella — y acompañas cada etapa.",
     primaryCtaLabel: "Pedir presupuesto por WhatsApp",
     secondaryCtaLabel: "Ver casos",
-    stats: ["Sistemas a medida", "Automatización con IA", "MicroSaaS para pymes"],
+    stats: ["Sistemas a medida", "Microsistemas con IA", "MicroSaaS para pymes"],
   },
   services: {
     eyebrow: "Para la operación",
@@ -225,7 +226,8 @@ const esCopy: LandingCopy = {
     eyebrow: "Portafolio",
     title: "Soluciones que ya están en marcha",
     highlightedText: "",
-    description: "Algunas soluciones a medida que BuildAI creó para clientes y para su propia operación.",
+    description:
+      "Microsistemas que trabajan solos en bastidores de la operación: responden, organizan leads, juntan números y avisan al equipo.",
   },
   contact: {
     eyebrow: "Contacto",

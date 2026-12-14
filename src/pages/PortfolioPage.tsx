@@ -8,18 +8,18 @@ import { useLanguage } from "@/i18n/LanguageContext";
 
 const seoByLocale = {
   pt: {
-    title: "Portfólio | BuildAI: sistemas, automações e IA sob medida",
+    title: "Portfólio | BuildAI: microsistemas, sistemas sob medida e IA",
     description:
-      "Cases reais de microssistemas, automações com IA e chatbots de WhatsApp desenvolvidos pela BuildAI.",
+      "Cases reais de microsistemas, sistemas sob medida com IA e chatbots de WhatsApp desenvolvidos pela BuildAI.",
   },
   en: {
     title: "Portfolio | BuildAI",
-    description: "BuildAI cases in small systems, AI automation and custom software for SMB operations.",
+    description: "BuildAI cases in microsystems, custom AI systems and software for SMB operations.",
   },
   es: {
     title: "Portafolio | BuildAI",
     description:
-      "Casos de microsistemas, automatización con IA y software a medida de BuildAI para la operación de pymes.",
+      "Casos de microsistemas, sistemas a medida con IA y software de BuildAI para la operación de pymes.",
   },
 } as const;
 

@@ -6,17 +6,23 @@ import { componentTagger } from "lovable-tagger";
 import { extractLeadApiPlugin } from "./vite-plugin-extract-lead-api";
 
 const homeDescription =
-  "A BuildAI cria soluções sob medida com IA para pequenas e médias empresas: atendente de WhatsApp, geradores de conteúdo, sistemas e automações.";
+  "A BuildAI cria soluções sob medida com IA para pequenas e médias empresas: atendente de WhatsApp, geradores de conteúdo e microsistemas.";
 
 const caseTitles = [
+  "Comentou, recebeu: DM na hora no Instagram",
+  "Lead do anúncio no CRM e no e-mail em minutos",
+  "Follow-ups no WhatsApp",
   "Atendente de WhatsApp com IA",
   "LeadGen AI",
   "Green Sky",
+  "Vídeos curtos com IA para Reels, Shorts e TikTok",
   "Gerador de carrosséis",
   "NewsGen AI: vídeos com apresentador virtual",
   "Content Factory AI",
   "Conexão Ativa: automação de notícias",
   "Gerador de artes em lote",
+  "Relatório de marketing e vendas às 8h, escrito por IA",
+  "Radar de licitações públicas com IA",
   "AlphaCoach",
   "Sistemas para escritório de contabilidade",
   "GrowthOS",
@@ -45,24 +51,24 @@ const portfolioHtmlPlugin = (): Plugin => ({
     const pages = [
       {
         file: "dist/index.html",
-        title: "BuildAI | Microssistemas e automações para PMEs",
+        title: "BuildAI | Microssistemas e sistemas sob medida para PMEs",
         description: homeDescription,
         canonical: "https://buildai.dev.br/",
-        body: `<main><h1>Pare o retrabalho com microssistemas e automações</h1><p>${homeDescription}</p><h2>O que a gente resolve</h2><h2>Soluções que já estão rodando</h2>${[
+        body: `<main><h1>Pare o retrabalho com microssistemas e sistemas sob medida</h1><p>${homeDescription}</p><h2>O que a gente resolve</h2><h2>Soluções que já estão rodando</h2>${[
+          "Comentou, recebeu: DM na hora no Instagram",
+          "Relatório de marketing e vendas às 8h, escrito por IA",
+          "Lead do anúncio no CRM e no e-mail em minutos",
+          "Radar de licitações públicas com IA",
           "Atendente de WhatsApp com IA",
           "Gerador de carrosséis",
-          "NewsGen AI: vídeos com apresentador virtual",
-          "Sistemas para escritório de contabilidade",
-          "AlphaCoach",
-          "LeadGen AI",
         ]
           .map((title) => `<h3>${title}</h3>`)
           .join("")}</main>`,
       },
       {
         file: "dist/portfolio/index.html",
-        title: "Portfólio | BuildAI: sistemas, automações e IA sob medida",
-        description: "Cases reais de microssistemas, automações com IA e chatbots de WhatsApp desenvolvidos pela BuildAI.",
+        title: "Portfólio | BuildAI: microsistemas, sistemas sob medida e IA",
+        description: "Cases reais de microsistemas, sistemas sob medida com IA e chatbots de WhatsApp desenvolvidos pela BuildAI.",
         canonical: "https://buildai.dev.br/portfolio",
         body: `<main><h1>Soluções que já estão rodando</h1><h2>Atendimento e vendas</h2><h2>Conteúdo com IA</h2><h2>Sistemas sob medida</h2>${caseTitles
           .map((title) => `<h3>${title}</h3>`)
