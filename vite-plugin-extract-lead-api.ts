@@ -117,27 +117,42 @@ export const extractLeadApiPlugin = (): Plugin => ({
       }
 
       try {
-        const { default: handler } = await import("./api/ebook-lead");
-        const body = await readJsonBody<Record<string, unknown>>(req);
-        const vercelReq = { method: "POST", body: JSON.stringify(body) };
-        const vercelRes = {
-          statusCode: 200,
-          status(code: number) {
-            this.statusCode = code;
-            return this;
-          },
-          json(payload: unknown) {
-            sendJson(res, this.statusCode, payload);
-          },
-          setHeader(key: string, value: string) {
-            res.setHeader(key, value);
-          },
-          end(payload?: string) {
-            if (payload !== undefined) res.end(payload);
-            else res.end();
-          },
-        };
-        await handler(vercelReq, vercelRes);
+        const body = await readJsonBody<{
+          name?: string;
+          email?: string;
+          whatsapp?: string;
+          consent?: boolean;
+          utmSource?: string;
+          utmMedium?: string;
+          utmCampaign?: string;
+        }>(req);
+        const { upsertEbookLeadInBrevo, validateEbookLead, EBOOK_PDF_PATH } = await import(
+          "./server/lib/brevoEbook"
+        );
+        const validated = validateEbookLead({
+          name: body.name ?? "",
+          email: body.email ?? "",
+          whatsapp: body.whatsapp,
+          consent: Boolean(body.consent),
+          utmSource: body.utmSource,
+          utmMedium: body.utmMedium,
+          utmCampaign: body.utmCampaign,
+        });
+        if (!validated.ok) {
+          sendJson(res, 400, { error: validated.error, pdfUrl: EBOOK_PDF_PATH });
+          return;
+        }
+        const result = await upsertEbookLeadInBrevo(validated.data);
+        sendJson(res, 200, {
+          ok: true,
+          registered: result.ok,
+          pdfUrl: EBOOK_PDF_PATH,
+          ...(result.ok
+            ? {}
+            : {
+                warning: result.reason === "no_api_key" ? "brevo_not_configured" : "brevo_unavailable",
+              }),
+        });
       } catch (error) {
         const message = error instanceof Error ? error.message : "Falha no ebook-lead.";
         sendJson(res, 500, { error: message });
