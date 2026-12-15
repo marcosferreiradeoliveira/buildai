@@ -14,6 +14,7 @@ const DiagnosticoPage = lazy(() => import("./pages/DiagnosticoPage.tsx"));
 const LeadLandingPage = lazy(() => import("./pages/LeadLandingPage.tsx"));
 const PortfolioPage = lazy(() => import("./pages/PortfolioPage.tsx"));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage.tsx"));
+const EbookPage = lazy(() => import("./pages/EbookPage.tsx"));
 const SegmentPage = lazy(() => import("./pages/SegmentPage.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
@@ -42,6 +43,8 @@ const App = () => (
           <Route path="/lp/:leadSlug" element={<LeadLandingPage />} />
           <Route path="/portfolio" element={<PortfolioPage />} />
           <Route path="/privacidade" element={<PrivacyPage />} />
+          <Route path="/ebook" element={<EbookPage />} />
+          <Route path="/50-coisas" element={<EbookPage />} />
           <Route path="/:segmentSlug" element={<SegmentPage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

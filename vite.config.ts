@@ -81,6 +81,14 @@ const portfolioHtmlPlugin = (): Plugin => ({
         canonical: "https://buildai.dev.br/privacidade",
         body: "<main><h1>Política de Privacidade</h1><p>A BuildAI, sediada no Rio de Janeiro/RJ, descreve nesta página como coleta, utiliza, armazena e protege dados pessoais em conformidade com a LGPD.</p><h2>Controlador dos Dados</h2><h2>Quais dados coletamos e como são obtidos</h2><h2>Uso de Inteligência Artificial no Atendimento</h2><h2>Cookies e Tecnologias de Rastreamento</h2><h2>Seus Direitos como Titular de Dados</h2></main>",
       },
+      {
+        file: "dist/ebook/index.html",
+        title: "50 coisas que eu posso automatizar na minha empresa | BuildAI",
+        description:
+          "Marque o que dói hoje, escolha 3 e tire do papel. Ebook grátis para donos de PME — atendimento, financeiro, operação, marketing e gestão.",
+        canonical: "https://buildai.dev.br/ebook",
+        body: "<main><h1>50 coisas que eu posso automatizar na minha empresa</h1><p>Marque o que dói hoje, escolha 3 e tire do papel. Ebook grátis para donos de PME.</p><h2>O que tem dentro</h2><h3>Atendimento e vendas</h3><h3>Financeiro</h3><h3>Operação</h3><h3>Marketing e conteúdo</h3><h3>Gestão e relatórios</h3></main>",
+      },
     ];
 
     for (const page of pages) {

@@ -55,6 +55,9 @@ export const extractLeadApiPlugin = (): Plugin => ({
     if (env.HUBSPOT_ACCESS_TOKEN && !process.env.HUBSPOT_ACCESS_TOKEN) {
       process.env.HUBSPOT_ACCESS_TOKEN = env.HUBSPOT_ACCESS_TOKEN;
     }
+    if (env.BREVO_API_KEY && !process.env.BREVO_API_KEY) {
+      process.env.BREVO_API_KEY = env.BREVO_API_KEY;
+    }
     if (env.GOOGLE_CLIENT_ID && !process.env.GOOGLE_CLIENT_ID) {
       process.env.GOOGLE_CLIENT_ID = env.GOOGLE_CLIENT_ID;
     }
@@ -98,6 +101,48 @@ export const extractLeadApiPlugin = (): Plugin => ({
     void mountGmailApi("/api/gmail-status", () => import("./api/gmail-status"), ["GET", "POST", "OPTIONS"]);
     void mountGmailApi("/api/gmail-draft", () => import("./api/gmail-draft"), ["POST", "OPTIONS"]);
     void mountGmailApi("/api/gmail-send", () => import("./api/gmail-send"), ["POST", "OPTIONS"]);
+
+    server.middlewares.use("/api/ebook-lead", async (req, res, next) => {
+      if (req.method === "OPTIONS") {
+        res.statusCode = 204;
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+        res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+        res.end();
+        return;
+      }
+
+      if (req.method !== "POST") {
+        return next();
+      }
+
+      try {
+        const { default: handler } = await import("./api/ebook-lead");
+        const body = await readJsonBody<Record<string, unknown>>(req);
+        const vercelReq = { method: "POST", body: JSON.stringify(body) };
+        const vercelRes = {
+          statusCode: 200,
+          status(code: number) {
+            this.statusCode = code;
+            return this;
+          },
+          json(payload: unknown) {
+            sendJson(res, this.statusCode, payload);
+          },
+          setHeader(key: string, value: string) {
+            res.setHeader(key, value);
+          },
+          end(payload?: string) {
+            if (payload !== undefined) res.end(payload);
+            else res.end();
+          },
+        };
+        await handler(vercelReq, vercelRes);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Falha no ebook-lead.";
+        sendJson(res, 500, { error: message });
+      }
+    });
 
     server.middlewares.use("/api/hubspot-leads", async (req, res, next) => {
       if (req.method === "OPTIONS") {
