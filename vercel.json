@@ -39,12 +39,18 @@
     "api/gmail-send.ts": {
       "maxDuration": 30,
       "includeFiles": "server/lib/**"
+    },
+    "api/ebook-lead.ts": {
+      "maxDuration": 15,
+      "includeFiles": "server/lib/**"
     }
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/portfolio", "destination": "/portfolio/index.html" },
     { "source": "/privacidade", "destination": "/privacidade/index.html" },
+    { "source": "/ebook", "destination": "/ebook/index.html" },
+    { "source": "/50-coisas", "destination": "/ebook/index.html" },
     { "source": "/diagnostico", "destination": "/index.html" },
     { "source": "/admin", "destination": "/index.html" },
     { "source": "/admin/gerar", "destination": "/index.html" },
