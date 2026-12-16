@@ -41,7 +41,16 @@
       "includeFiles": "server/lib/**"
     },
     "api/ebook-lead.ts": {
-      "maxDuration": 15
+      "maxDuration": 15,
+      "includeFiles": "server/lib/**"
+    },
+    "api/ebook-lead-health.ts": {
+      "maxDuration": 15,
+      "includeFiles": "server/lib/**"
+    },
+    "api/ebook-lead-retry.ts": {
+      "maxDuration": 30,
+      "includeFiles": "server/lib/**"
     }
   },
   "rewrites": [

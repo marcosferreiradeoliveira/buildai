@@ -55,8 +55,14 @@ export const extractLeadApiPlugin = (): Plugin => ({
     if (env.HUBSPOT_ACCESS_TOKEN && !process.env.HUBSPOT_ACCESS_TOKEN) {
       process.env.HUBSPOT_ACCESS_TOKEN = env.HUBSPOT_ACCESS_TOKEN;
     }
-    if (env.BREVO_API_KEY && !process.env.BREVO_API_KEY) {
-      process.env.BREVO_API_KEY = env.BREVO_API_KEY;
+    if (env.BREVO_BUILD_AI_API_KEY && !process.env.BREVO_BUILD_AI_API_KEY) {
+      process.env.BREVO_BUILD_AI_API_KEY = env.BREVO_BUILD_AI_API_KEY;
+    }
+    if (env.BREVO_BUILD_AI_LIST_ID && !process.env.BREVO_BUILD_AI_LIST_ID) {
+      process.env.BREVO_BUILD_AI_LIST_ID = env.BREVO_BUILD_AI_LIST_ID;
+    }
+    if (env.EBOOK_LEAD_ADMIN_TOKEN && !process.env.EBOOK_LEAD_ADMIN_TOKEN) {
+      process.env.EBOOK_LEAD_ADMIN_TOKEN = env.EBOOK_LEAD_ADMIN_TOKEN;
     }
     if (env.GOOGLE_CLIENT_ID && !process.env.GOOGLE_CLIENT_ID) {
       process.env.GOOGLE_CLIENT_ID = env.GOOGLE_CLIENT_ID;
@@ -126,7 +132,7 @@ export const extractLeadApiPlugin = (): Plugin => ({
           utmMedium?: string;
           utmCampaign?: string;
         }>(req);
-        const { upsertEbookLeadInBrevo, validateEbookLead, EBOOK_PDF_PATH } = await import(
+        const { processEbookLeadCapture, validateEbookLead, EBOOK_PDF_PATH } = await import(
           "./server/lib/brevoEbook"
         );
         const validated = validateEbookLead({
@@ -142,16 +148,13 @@ export const extractLeadApiPlugin = (): Plugin => ({
           sendJson(res, 400, { error: validated.error, pdfUrl: EBOOK_PDF_PATH });
           return;
         }
-        const result = await upsertEbookLeadInBrevo(validated.data);
+        const result = await processEbookLeadCapture(validated.data);
         sendJson(res, 200, {
           ok: true,
-          registered: result.ok,
+          registered: result.registered,
+          queued: result.queued,
           pdfUrl: EBOOK_PDF_PATH,
-          ...(result.ok
-            ? {}
-            : {
-                warning: result.reason === "no_api_key" ? "brevo_not_configured" : "brevo_unavailable",
-              }),
+          ...(result.registered ? {} : { warning: result.warning ?? "brevo_unavailable" }),
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : "Falha no ebook-lead.";
