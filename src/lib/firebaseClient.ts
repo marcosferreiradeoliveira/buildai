@@ -8,15 +8,13 @@ let db: Firestore | null = null;
 let analytics: Analytics | null = null;
 let analyticsStarted = false;
 
-export const isFirebaseConfigured = (): boolean => {
-  const config = getFirebaseWebConfig();
-  return Boolean(config.apiKey && config.projectId && config.appId);
-};
+export const isFirebaseConfigured = (): boolean => Boolean(getFirebaseWebConfig());
 
 export const getFirebaseApp = (): FirebaseApp | null => {
-  if (!isFirebaseConfigured()) return null;
+  const config = getFirebaseWebConfig();
+  if (!config) return null;
   if (!app) {
-    app = initializeApp(getFirebaseWebConfig());
+    app = initializeApp(config);
   }
   return app;
 };

@@ -5,20 +5,10 @@ export type FirebaseRestConfig = {
   apiKey: string;
 };
 
-const DEFAULTS = {
-  projectId: "aicrm-7246d",
-  apiKey: "AIzaSyA3ZGeInWidbKoNmhL-vc11PiqCq3wCPto",
-};
-
 export const getFirebaseRestConfig = (): FirebaseRestConfig | null => {
   const projectId =
-    process.env.FIREBASE_PROJECT_ID?.trim() ||
-    process.env.VITE_FIREBASE_PROJECT_ID?.trim() ||
-    DEFAULTS.projectId;
-  const apiKey =
-    process.env.FIREBASE_API_KEY?.trim() ||
-    process.env.VITE_FIREBASE_API_KEY?.trim() ||
-    DEFAULTS.apiKey;
+    process.env.FIREBASE_PROJECT_ID?.trim() || process.env.VITE_FIREBASE_PROJECT_ID?.trim();
+  const apiKey = process.env.FIREBASE_API_KEY?.trim() || process.env.VITE_FIREBASE_API_KEY?.trim();
 
   if (!projectId || !apiKey) return null;
   return { projectId, apiKey };
