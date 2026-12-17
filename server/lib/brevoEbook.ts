@@ -1,3 +1,10 @@
+import {
+  createDocument,
+  getFirebaseRestConfig,
+  patchDocument,
+  runQuery,
+} from "./firebaseRest";
+
 export const EBOOK_ORIGIN = "landing_ebook";
 export const EBOOK_PDF_PATH = "/ebook/50-coisas.pdf";
 
@@ -98,12 +105,7 @@ export const buildBrevoAttributes = (data: EbookLeadInput): Record<string, strin
   return attributes;
 };
 
-const getSupabaseConfig = () => {
-  const url = (process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL)?.trim().replace(/\/$/, "");
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!url || !serviceKey) return null;
-  return { url, serviceKey };
-};
+const RETRY_COLLECTION = "ebook_lead_retries";
 
 export type RetryRow = {
   id: string;
@@ -122,17 +124,35 @@ export type RetryRow = {
   updated_at: string;
 };
 
+const toRetryRow = (row: Record<string, unknown>): RetryRow => ({
+  id: String(row.id ?? ""),
+  email: String(row.email ?? ""),
+  name: String(row.name ?? ""),
+  whatsapp: (row.whatsapp as string | null | undefined) ?? null,
+  utm_source: (row.utm_source as string | null | undefined) ?? null,
+  utm_medium: (row.utm_medium as string | null | undefined) ?? null,
+  utm_campaign: (row.utm_campaign as string | null | undefined) ?? null,
+  origem: String(row.origem ?? EBOOK_ORIGIN),
+  last_error: (row.last_error as string | null | undefined) ?? null,
+  last_status: typeof row.last_status === "number" ? row.last_status : null,
+  attempts: typeof row.attempts === "number" ? row.attempts : Number(row.attempts ?? 0),
+  status: String(row.status ?? "pending"),
+  created_at: String(row.created_at ?? ""),
+  updated_at: String(row.updated_at ?? ""),
+});
+
 /** Enfileira lead para reprocessamento. Falha da fila não quebra o download. */
 export const enqueueEbookLeadRetry = async (
   data: EbookLeadInput,
   error: { status?: number; body?: string; reason: string },
 ): Promise<{ queued: boolean }> => {
-  const config = getSupabaseConfig();
+  const config = getFirebaseRestConfig();
   if (!config) {
-    console.error("ebook-lead: retry queue unavailable", { reason: "no_supabase" });
+    console.error("ebook-lead: retry queue unavailable", { reason: "no_firebase" });
     return { queued: false };
   }
 
+  const now = new Date().toISOString();
   const payload = {
     email: data.email,
     name: data.name,
@@ -145,95 +165,77 @@ export const enqueueEbookLeadRetry = async (
     last_status: error.status ?? null,
     attempts: 1,
     status: "pending",
-    updated_at: new Date().toISOString(),
+    created_at: now,
+    updated_at: now,
   };
 
   try {
-    const response = await fetch(`${config.url}/rest/v1/ebook_lead_retries`, {
-      method: "POST",
-      headers: {
-        apikey: config.serviceKey,
-        Authorization: `Bearer ${config.serviceKey}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      console.error("ebook-lead: retry enqueue failed", {
-        status: response.status,
-        body: text.slice(0, 300),
-        email: maskEmail(data.email),
-      });
-      return { queued: false };
-    }
+    await createDocument(config, RETRY_COLLECTION, payload);
     return { queued: true };
-  } catch {
-    console.error("ebook-lead: retry enqueue error", { email: maskEmail(data.email) });
+  } catch (err) {
+    console.error("ebook-lead: retry enqueue failed", {
+      email: maskEmail(data.email),
+      message: err instanceof Error ? err.message : "unknown",
+    });
     return { queued: false };
   }
 };
 
 export const countPendingEbookRetries = async (): Promise<number | null> => {
-  const config = getSupabaseConfig();
+  const config = getFirebaseRestConfig();
   if (!config) return null;
 
-  const response = await fetch(
-    `${config.url}/rest/v1/ebook_lead_retries?status=eq.pending&select=id`,
-    {
-      method: "HEAD",
-      headers: {
-        apikey: config.serviceKey,
-        Authorization: `Bearer ${config.serviceKey}`,
-        Prefer: "count=exact",
+  try {
+    const rows = await runQuery(config, {
+      from: [{ collectionId: RETRY_COLLECTION }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: "status" },
+          op: "EQUAL",
+          value: { stringValue: "pending" },
+        },
       },
-    },
-  );
-  const range = response.headers.get("content-range");
-  if (!range) return response.ok ? 0 : null;
-  const total = range.split("/")[1];
-  const n = Number(total);
-  return Number.isFinite(n) ? n : null;
+      select: { fields: [{ fieldPath: "status" }] },
+    });
+    return rows.length;
+  } catch {
+    return null;
+  }
 };
 
 export const listPendingEbookRetries = async (limit = 20): Promise<RetryRow[]> => {
-  const config = getSupabaseConfig();
+  const config = getFirebaseRestConfig();
   if (!config) return [];
 
-  const response = await fetch(
-    `${config.url}/rest/v1/ebook_lead_retries?status=eq.pending&order=created_at.asc&limit=${limit}`,
-    {
-      headers: {
-        apikey: config.serviceKey,
-        Authorization: `Bearer ${config.serviceKey}`,
+  try {
+    const rows = await runQuery(config, {
+      from: [{ collectionId: RETRY_COLLECTION }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: "status" },
+          op: "EQUAL",
+          value: { stringValue: "pending" },
+        },
       },
-    },
-  );
-  if (!response.ok) return [];
-  return (await response.json()) as RetryRow[];
+      orderBy: [{ field: { fieldPath: "created_at" }, direction: "ASCENDING" }],
+      limit,
+    });
+    return rows.map(toRetryRow);
+  } catch {
+    return [];
+  }
 };
 
 export const markEbookRetry = async (
   id: string,
   update: { status: "sent" | "pending" | "failed"; last_error?: string; last_status?: number; attempts: number },
 ): Promise<void> => {
-  const config = getSupabaseConfig();
+  const config = getFirebaseRestConfig();
   if (!config) return;
 
-  await fetch(`${config.url}/rest/v1/ebook_lead_retries?id=eq.${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    headers: {
-      apikey: config.serviceKey,
-      Authorization: `Bearer ${config.serviceKey}`,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal",
-    },
-    body: JSON.stringify({
-      ...update,
-      updated_at: new Date().toISOString(),
-    }),
+  await patchDocument(config, RETRY_COLLECTION, id, {
+    ...update,
+    updated_at: new Date().toISOString(),
   });
 };
 

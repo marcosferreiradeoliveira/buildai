@@ -43,14 +43,17 @@ export const extractLeadApiPlugin = (): Plugin => ({
     if (env.OPENAI_MODEL && !process.env.OPENAI_MODEL) {
       process.env.OPENAI_MODEL = env.OPENAI_MODEL;
     }
-    if (env.SUPABASE_SERVICE_ROLE_KEY && !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      process.env.SUPABASE_SERVICE_ROLE_KEY = env.SUPABASE_SERVICE_ROLE_KEY;
+    if (env.FIREBASE_PROJECT_ID && !process.env.FIREBASE_PROJECT_ID) {
+      process.env.FIREBASE_PROJECT_ID = env.FIREBASE_PROJECT_ID;
     }
-    if (env.SUPABASE_URL && !process.env.SUPABASE_URL) {
-      process.env.SUPABASE_URL = env.SUPABASE_URL;
+    if (env.FIREBASE_API_KEY && !process.env.FIREBASE_API_KEY) {
+      process.env.FIREBASE_API_KEY = env.FIREBASE_API_KEY;
     }
-    if (env.VITE_SUPABASE_URL && !process.env.VITE_SUPABASE_URL) {
-      process.env.VITE_SUPABASE_URL = env.VITE_SUPABASE_URL;
+    if (env.VITE_FIREBASE_PROJECT_ID && !process.env.VITE_FIREBASE_PROJECT_ID) {
+      process.env.VITE_FIREBASE_PROJECT_ID = env.VITE_FIREBASE_PROJECT_ID;
+    }
+    if (env.VITE_FIREBASE_API_KEY && !process.env.VITE_FIREBASE_API_KEY) {
+      process.env.VITE_FIREBASE_API_KEY = env.VITE_FIREBASE_API_KEY;
     }
     if (env.HUBSPOT_ACCESS_TOKEN && !process.env.HUBSPOT_ACCESS_TOKEN) {
       process.env.HUBSPOT_ACCESS_TOKEN = env.HUBSPOT_ACCESS_TOKEN;
@@ -299,9 +302,9 @@ export const extractLeadApiPlugin = (): Plugin => ({
           id: typeof body.id === "string" ? body.id : undefined,
         });
 
-        if (result.reason === "no_service_role") {
+        if (!result.ok && result.reason === "no_firebase") {
           sendJson(res, 503, {
-            error: "Configure SUPABASE_SERVICE_ROLE_KEY no .env.local para apagar leads em dev.",
+            error: "Configure FIREBASE_PROJECT_ID / FIREBASE_API_KEY no .env.local para apagar leads em dev.",
           });
           return;
         }

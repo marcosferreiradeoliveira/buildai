@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Lead landings (/lp/:slug) — public read/write like previous Supabase anon policies.
+    match /lead_pages/{docId} {
+      allow read, create, update, delete: if true;
+    }
+
+    // Ebook Brevo retry queue — written by Edge APIs with web config;
+    // tighten later with Admin SDK + locked rules.
+    match /ebook_lead_retries/{docId} {
+      allow read, create, update: if true;
+      allow delete: if false;
+    }
+  }
+}

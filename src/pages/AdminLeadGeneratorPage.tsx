@@ -7,7 +7,7 @@ import { landingContentBySegment } from "@/content/landing";
 import {
   createLeadSlug,
   deleteLeadPage,
-  isSupabaseConfigured,
+  isFirebaseConfigured,
   loadLeadPages,
   saveLeadPage,
 } from "@/lib/leadPages";
@@ -52,7 +52,7 @@ const AdminLeadGeneratorPage = () => {
         if (!cancelled) {
           toast({
             title: "Não foi possível carregar os leads",
-            description: err instanceof Error ? err.message : "Verifique o Supabase e as variáveis de ambiente.",
+            description: err instanceof Error ? err.message : "Verifique o Firebase e as variáveis de ambiente.",
             variant: "destructive",
           });
           setLeads([]);
@@ -254,11 +254,10 @@ const AdminLeadGeneratorPage = () => {
           <p className="mt-3 text-sm text-muted-foreground">
             Preencha os dados do lead para gerar uma página dedicada em tempo real.
           </p>
-          {!isSupabaseConfigured() ? (
+          {!isFirebaseConfigured() ? (
             <p className="mt-3 text-sm text-amber-600 dark:text-amber-500">
-              Supabase não configurado: usando armazenamento local do navegador. Defina{" "}
-              <code className="rounded bg-muted px-1 py-0.5 text-xs">VITE_SUPABASE_URL</code> e{" "}
-              <code className="rounded bg-muted px-1 py-0.5 text-xs">VITE_SUPABASE_ANON_KEY</code> em{" "}
+              Firebase não configurado: usando armazenamento local do navegador. Defina{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-xs">VITE_FIREBASE_*</code> em{" "}
               <code className="rounded bg-muted px-1 py-0.5 text-xs">.env.local</code>.
             </p>
           ) : null}

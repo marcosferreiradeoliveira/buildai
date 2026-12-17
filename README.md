@@ -10,7 +10,7 @@ Production domain: `https://buildai.dev.br`
 - `/diagnostico` campaign landing page focused on cold-mail traffic and Calendly bookings.
 - Personalized `/lp/:leadSlug` lead landing pages generated from company website extraction.
 - Admin lead generator for extracting company metadata, solution ideas, landing pages, and outreach emails.
-- Supabase persistence for saved lead pages.
+- Firebase Firestore persistence for saved lead pages.
 - Gmail OAuth integration for creating and sending outreach drafts.
 - HubSpot lead fetch integration.
 - GA4 pageview tracking and conversion events.
@@ -28,7 +28,7 @@ This repository is currently a Vite + React application, even though some campai
 - shadcn/ui + Radix UI primitives
 - Lucide React
 - TanStack Query
-- Supabase
+- Firebase (Firestore + Analytics)
 - GA4 / gtag.js
 - Calendly inline widget
 - Vercel serverless functions under `api/`
@@ -164,8 +164,7 @@ cp .env.example .env.local
 
 | Variable | Purpose |
 | --- | --- |
-| `VITE_SUPABASE_URL` | Supabase project URL. |
-| `VITE_SUPABASE_ANON_KEY` | Supabase anon key for client reads/writes. |
+| `VITE_FIREBASE_*` | Firebase web config (`aicrm-7246d`). Defaults exist in code. |
 | `VITE_GA_MEASUREMENT_ID` | Optional GA4 override. The default ID is already in `index.html`. |
 | `VITE_WHATSAPP_PHONE` | Optional WhatsApp number override. |
 
@@ -173,8 +172,8 @@ cp .env.example .env.local
 
 | Variable | Purpose |
 | --- | --- |
-| `SUPABASE_URL` | Supabase URL for server functions. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key for privileged admin actions. |
+| `FIREBASE_PROJECT_ID` | Firebase project id for Edge/server Firestore REST. |
+| `FIREBASE_API_KEY` | Firebase web API key for Edge/server Firestore REST. |
 | `OPENAI_API_KEY` | OpenAI key for lead extraction and idea generation. |
 | `OPENAI_MODEL` | Model name, default example is `gpt-4o-mini`. |
 | `HUBSPOT_ACCESS_TOKEN` | HubSpot private app token. |
@@ -243,7 +242,7 @@ src/assets/                  Brand and case images
 src/components/              Shared UI and section components
 src/content/                 Static landing content
 src/i18n/                    Language context and localized content
-src/lib/                     Lead generation, analytics, formatting, Supabase helpers
+src/lib/                     Lead generation, analytics, formatting, Firebase helpers
 src/pages/                   React Router pages
 src/test/                    Vitest tests
 public/                      Static public assets, favicon, robots.txt

@@ -31,10 +31,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       id: typeof body.id === "string" ? body.id : undefined,
     });
 
-    if (!result.ok && result.reason === "no_service_role") {
+    if (!result.ok && result.reason === "no_firebase") {
       return res.status(503).json({
         error:
-          "Configure SUPABASE_SERVICE_ROLE_KEY nas variáveis da Vercel (Settings → Environment Variables).",
+          "Configure FIREBASE_PROJECT_ID e FIREBASE_API_KEY nas variáveis da Vercel (Settings → Environment Variables).",
       });
     }
 

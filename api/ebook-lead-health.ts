@@ -58,6 +58,6 @@ export default async function handler(req: Request): Promise<Response> {
     pendingRetries,
     // Where to read failures:
     logs: "Vercel → Project → Logs (filter: ebook-lead)",
-    retryTable: "supabase.ebook_lead_retries",
+    retryTable: "firestore.ebook_lead_retries",
   });
 }

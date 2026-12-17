@@ -1,42 +1,62 @@
 import { baseLandingContent, getSegmentLandingContent } from "@/content/landing";
+import { getFirestoreDb, isFirebaseConfigured } from "@/lib/firebaseClient";
 import { resolveImplementationIdeas } from "@/lib/leadSegmentSolutions";
 import {
   isInvalidCity,
   looksLikeScrapedMarketingCopy,
   sanitizeCompanyName,
   summarizePrimaryGoal,
+  type LeadSolutionCase,
 } from "@/lib/leadWebsiteExtract";
-import { getSupabase, isSupabaseConfigured } from "@/lib/supabaseClient";
 import { LeadImplementationIdea, LeadPageConfig } from "@/types/lead";
 import { LandingContent, ProjectItem } from "@/types/landing";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+  setDoc,
+  where,
+  type DocumentData,
+} from "firebase/firestore";
 
 const STORAGE_KEY = "buildai.lead-pages";
+const COLLECTION = "lead_pages";
 
-type LeadPageRow = {
+type LeadPageDoc = {
   id: string;
   slug: string;
-  segment_slug: string;
-  company_name: string;
-  city: string | null;
-  primary_goal: string | null;
-  website_url: string | null;
-  solution_cases: LeadSolutionCase[] | null;
-  implementation_ideas: LeadImplementationIdea[] | null;
-  created_at: string;
+  segmentSlug: string;
+  companyName: string;
+  city?: string | null;
+  primaryGoal?: string | null;
+  websiteUrl?: string | null;
+  solutionCases?: LeadSolutionCase[] | null;
+  implementationIdeas?: LeadImplementationIdea[] | null;
+  createdAt: string;
+  updatedAt?: string;
 };
 
-const rowToLead = (row: LeadPageRow): LeadPageConfig => ({
-  id: row.id,
-  slug: row.slug,
-  segmentSlug: row.segment_slug,
-  companyName: row.company_name,
-  city: row.city ?? undefined,
-  primaryGoal: row.primary_goal ?? undefined,
-  websiteUrl: row.website_url ?? undefined,
-  solutionCases: Array.isArray(row.solution_cases) ? row.solution_cases : undefined,
-  implementationIdeas: Array.isArray(row.implementation_ideas) ? row.implementation_ideas : undefined,
-  createdAt: row.created_at,
-});
+const docToLead = (id: string, data: DocumentData): LeadPageConfig => {
+  const row = data as LeadPageDoc;
+  return {
+    id: typeof row.id === "string" && row.id ? row.id : id,
+    slug: String(row.slug ?? id),
+    segmentSlug: String(row.segmentSlug ?? ""),
+    companyName: String(row.companyName ?? ""),
+    city: row.city ?? undefined,
+    primaryGoal: row.primaryGoal ?? undefined,
+    websiteUrl: row.websiteUrl ?? undefined,
+    solutionCases: Array.isArray(row.solutionCases) ? row.solutionCases : undefined,
+    implementationIdeas: Array.isArray(row.implementationIdeas)
+      ? row.implementationIdeas
+      : undefined,
+    createdAt: String(row.createdAt ?? new Date().toISOString()),
+  };
+};
 
 const parseStoredLeads = (value: string | null): LeadPageConfig[] => {
   if (!value) return [];
@@ -81,28 +101,27 @@ const saveLeadPageLocal = (lead: Omit<LeadPageConfig, "id" | "createdAt">): Lead
 };
 
 export const loadLeadPages = async (): Promise<LeadPageConfig[]> => {
-  const sb = getSupabase();
-  if (sb) {
-    const { data, error } = await sb
-      .from("lead_pages")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return ((data ?? []) as LeadPageRow[]).map(rowToLead);
+  const db = getFirestoreDb();
+  if (db) {
+    const snapshot = await getDocs(query(collection(db, COLLECTION), orderBy("createdAt", "desc")));
+    return snapshot.docs.map((item) => docToLead(item.id, item.data()));
   }
 
   return getLeadPagesLocal();
 };
 
 export const loadLeadPageBySlug = async (slug: string): Promise<LeadPageConfig | null> => {
-  const sb = getSupabase();
-  if (sb) {
-    const { data, error } = await sb.from("lead_pages").select("*").eq("slug", slug).maybeSingle();
+  const db = getFirestoreDb();
+  if (db) {
+    const byId = await getDoc(doc(db, COLLECTION, slug));
+    if (byId.exists()) {
+      return docToLead(byId.id, byId.data());
+    }
 
-    if (error) throw error;
-    if (!data) return null;
-    return rowToLead(data as LeadPageRow);
+    const matched = await getDocs(query(collection(db, COLLECTION), where("slug", "==", slug)));
+    const first = matched.docs[0];
+    if (!first) return null;
+    return docToLead(first.id, first.data());
   }
 
   return getLeadPageBySlugLocal(slug) ?? null;
@@ -111,46 +130,34 @@ export const loadLeadPageBySlug = async (slug: string): Promise<LeadPageConfig |
 export const saveLeadPage = async (
   lead: Omit<LeadPageConfig, "id" | "createdAt">,
 ): Promise<LeadPageConfig> => {
-  const sb = getSupabase();
-  if (sb) {
-    const { data: existing, error: fetchError } = await sb
-      .from("lead_pages")
-      .select("*")
-      .eq("slug", lead.slug)
-      .maybeSingle();
+  const db = getFirestoreDb();
+  if (db) {
+    const ref = doc(db, COLLECTION, lead.slug);
+    const existing = await getDoc(ref);
+    const now = new Date().toISOString();
+    const createdAt = existing.exists()
+      ? String((existing.data() as LeadPageDoc).createdAt ?? now)
+      : now;
+    const id = existing.exists()
+      ? String((existing.data() as LeadPageDoc).id ?? lead.slug)
+      : crypto.randomUUID();
 
-    if (fetchError) throw fetchError;
-
-    const payload = {
+    const payload: LeadPageDoc = {
+      id,
       slug: lead.slug,
-      segment_slug: lead.segmentSlug,
-      company_name: lead.companyName,
+      segmentSlug: lead.segmentSlug,
+      companyName: lead.companyName,
       city: lead.city ?? null,
-      primary_goal: lead.primaryGoal ?? null,
-      website_url: lead.websiteUrl ?? null,
-      solution_cases: lead.solutionCases?.length ? lead.solutionCases : null,
-      implementation_ideas: lead.implementationIdeas?.length ? lead.implementationIdeas : null,
+      primaryGoal: lead.primaryGoal ?? null,
+      websiteUrl: lead.websiteUrl ?? null,
+      solutionCases: lead.solutionCases?.length ? lead.solutionCases : null,
+      implementationIdeas: lead.implementationIdeas?.length ? lead.implementationIdeas : null,
+      createdAt,
+      updatedAt: now,
     };
 
-    if (existing) {
-      const { data, error } = await sb
-        .from("lead_pages")
-        .update({
-          ...payload,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("slug", lead.slug)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return rowToLead(data as LeadPageRow);
-    }
-
-    const { data, error } = await sb.from("lead_pages").insert(payload).select().single();
-
-    if (error) throw error;
-    return rowToLead(data as LeadPageRow);
+    await setDoc(ref, payload, { merge: true });
+    return docToLead(lead.slug, payload);
   }
 
   return saveLeadPageLocal(lead);
@@ -195,39 +202,39 @@ const deleteLeadPageViaServerApi = async (
   return "deleted";
 };
 
-const deleteLeadPageWithAnonKey = async (lead: Pick<LeadPageConfig, "slug" | "id">): Promise<void> => {
-  const sb = getSupabase();
-  if (!sb) throw new Error("Supabase não configurado.");
+const deleteLeadPageWithClient = async (lead: Pick<LeadPageConfig, "slug" | "id">): Promise<void> => {
+  const db = getFirestoreDb();
+  if (!db) throw new Error("Firebase não configurado.");
 
-  let query = sb.from("lead_pages").delete();
+  if (lead.slug?.trim()) {
+    await deleteDoc(doc(db, COLLECTION, lead.slug.trim()));
+    return;
+  }
+
   if (lead.id) {
-    query = query.eq("id", lead.id);
-  } else {
-    query = query.eq("slug", lead.slug.trim());
+    const matched = await getDocs(query(collection(db, COLLECTION), where("id", "==", lead.id)));
+    if (!matched.docs.length) {
+      throw new Error("Lead não encontrado no Firebase.");
+    }
+    await Promise.all(matched.docs.map((item) => deleteDoc(item.ref)));
+    return;
   }
 
-  const { data, error } = await query.select("id");
-  if (error) throw error;
-
-  if (!data?.length) {
-    throw new Error(
-      "Sem permissão para apagar (anon). Adicione SUPABASE_SERVICE_ROLE_KEY na Vercel ou rode a migration lead_pages_delete_policy no Supabase.",
-    );
-  }
+  throw new Error("Informe slug ou id do lead.");
 };
 
 export const deleteLeadPage = async (lead: Pick<LeadPageConfig, "slug" | "id">): Promise<void> => {
   const normalizedSlug = lead.slug.trim();
   if (!normalizedSlug) throw new Error("Slug inválido.");
 
-  if (isSupabaseConfigured()) {
+  if (isFirebaseConfigured()) {
     const viaApi = await deleteLeadPageViaServerApi(lead);
     if (viaApi === "deleted") {
       removeLeadPageLocal(normalizedSlug, lead.id);
       return;
     }
 
-    await deleteLeadPageWithAnonKey(lead);
+    await deleteLeadPageWithClient(lead);
     removeLeadPageLocal(normalizedSlug, lead.id);
     return;
   }
@@ -239,7 +246,10 @@ export const deleteLeadPage = async (lead: Pick<LeadPageConfig, "slug" | "id">):
   removeLeadPageLocal(normalizedSlug, lead.id);
 };
 
-export { isSupabaseConfigured };
+export { isFirebaseConfigured };
+
+/** @deprecated use isFirebaseConfigured */
+export const isSupabaseConfigured = isFirebaseConfigured;
 
 /** Frase completa para o hero — sem reticências nem corte no meio. */
 const toHeroGoalLine = (goal: string | undefined): string | null => {

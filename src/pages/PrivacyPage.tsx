@@ -123,7 +123,7 @@ const PrivacyPage = () => {
         <ul className="mt-2 list-disc space-y-2 pl-5">
           <li>Comunicação e mensageria: WhatsApp / Meta (para continuidade do atendimento iniciado no site).</li>
           <li>Análise de tráfego: Google Analytics (para mensuração de audiência e páginas acessadas) e Meta Pixel (para mensuração de campanhas e conversões).</li>
-          <li>Provedores de nuvem, banco de dados e IA: Firebase, Supabase, OpenAI, Google (Gemini) e Anthropic (Claude), utilizados como infraestrutura tecnológica para processamento seguro de mensagens e operação dos sistemas.</li>
+          <li>Provedores de nuvem, banco de dados e IA: Firebase (Firestore), OpenAI, Google (Gemini) e Anthropic (Claude), utilizados como infraestrutura tecnológica para processamento seguro de mensagens e operação dos sistemas.</li>
           <li>Autoridades públicas: mediante requisição judicial ou obrigação legal.</li>
         </ul>
         <p className="mt-4">
