@@ -1,25 +1,28 @@
 import { fetchHubspotLeads } from "../server/lib/hubspotServer";
-import { handleOptions } from "../server/lib/apiResponse";
 
-type ApiRequest = {
-  method?: string;
+export const config = {
+  runtime: "edge",
 };
 
-type ApiResponse = {
-  status: (code: number) => ApiResponse;
-  json: (body: unknown) => void;
-  setHeader?: (key: string, value: string) => void;
-  end?: (body?: string) => void;
+const corsHeaders: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
 };
 
-export default async function handler(req: ApiRequest, res: ApiResponse) {
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...corsHeaders },
+  });
+
+export default async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
-    handleOptions(res);
-    return;
+    return new Response(null, { status: 204, headers: corsHeaders });
   }
 
   if (req.method !== "GET") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return json(405, { error: "Method not allowed" });
   }
 
   try {
@@ -27,21 +30,20 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
     if (!result.ok) {
       if (result.reason === "no_token") {
-        return res.status(503).json({
-          error:
-            "Configure HUBSPOT_ACCESS_TOKEN nas variáveis de ambiente (Vercel ou .env.local) e faça redeploy.",
+        return json(503, {
+          error: "HubSpot não configurado",
         });
       }
 
-      return res.status(502).json({
+      return json(502, {
         error: `Não foi possível buscar leads no HubSpot.${result.detail ? ` ${result.detail}` : ""}`,
       });
     }
 
-    return res.status(200).json({ leads: result.leads });
+    return json(200, { leads: result.leads });
   } catch (error) {
     console.error("hubspot-leads:", error);
     const message = error instanceof Error ? error.message : "Falha ao buscar leads do HubSpot.";
-    return res.status(500).json({ error: message });
+    return json(500, { error: message });
   }
 }

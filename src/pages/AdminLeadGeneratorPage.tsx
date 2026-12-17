@@ -6,12 +6,14 @@ import LeadOutreachEmailModule from "@/components/LeadOutreachEmailModule";
 import { landingContentBySegment } from "@/content/landing";
 import {
   createLeadSlug,
+  createLeadSlugBase,
   deleteLeadPage,
   isFirebaseConfigured,
   loadLeadPages,
+  logProspectionEvent,
   saveLeadPage,
 } from "@/lib/leadPages";
-import { LeadImplementationIdea, LeadPageConfig, LeadSolutionCase } from "@/types/lead";
+import { LeadGoalConfidence, LeadImplementationIdea, LeadPageConfig, LeadSolutionCase } from "@/types/lead";
 import type { HubspotLead } from "@/types/hubspot";
 import { useToast } from "@/hooks/use-toast";
 import { fetchLeadFromWebsite } from "@/lib/fetchLeadFromWebsite";
@@ -23,6 +25,8 @@ const AdminLeadGeneratorPage = () => {
   const [companyName, setCompanyName] = useState("");
   const [city, setCity] = useState("");
   const [primaryGoal, setPrimaryGoal] = useState("");
+  const [needsReview, setNeedsReview] = useState(true);
+  const [goalConfidence, setGoalConfidence] = useState<LeadGoalConfidence>("none");
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [solutionCases, setSolutionCases] = useState<LeadSolutionCase[]>([]);
   const [implementationIdeas, setImplementationIdeas] = useState<LeadImplementationIdea[]>([]);
@@ -31,13 +35,15 @@ const AdminLeadGeneratorPage = () => {
   const [leads, setLeads] = useState<LeadPageConfig[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
+  const [publishingSlug, setPublishingSlug] = useState<string | null>(null);
   const [contactName, setContactName] = useState("");
   const [recipientEmail, setRecipientEmail] = useState("");
+  const [lastSavedSlug, setLastSavedSlug] = useState<string | null>(null);
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const knownSegments = useMemo(() => Object.keys(landingContentBySegment), []);
-  const generatedSlug = createLeadSlug(segmentSlug, companyName);
+  const previewSlug = createLeadSlugBase(segmentSlug, companyName || "empresa");
   const appOrigin = typeof window !== "undefined" ? window.location.origin : "";
 
   useEffect(() => {
@@ -94,10 +100,12 @@ const AdminLeadGeneratorPage = () => {
   const applyExtractedData = (data: LeadWebsiteExtract) => {
     if (data.companyName) setCompanyName(data.companyName);
     if (data.city) setCity(data.city);
-    if (data.primaryGoal) setPrimaryGoal(data.primaryGoal);
+    setPrimaryGoal(data.primaryGoal?.trim() ?? "");
+    setNeedsReview(Boolean(data.needsReview ?? !data.primaryGoal?.trim()));
+    setGoalConfidence(data.goalConfidence ?? (data.primaryGoal ? "low" : "none"));
     if (data.segmentSlug) setSegmentSlug(data.segmentSlug);
     setSolutionCases(data.solutionCases ?? []);
-    setImplementationIdeas(data.implementationIdeas ?? []);
+    setImplementationIdeas((data.implementationIdeas ?? []).slice(0, 3));
   };
 
   const runWebsiteExtraction = async (
@@ -213,22 +221,34 @@ const AdminLeadGeneratorPage = () => {
     }
 
     try {
+      const slug = createLeadSlug(segmentSlug, companyName);
       const persisted = await saveLeadPage({
-        slug: generatedSlug,
+        slug,
         segmentSlug: segmentSlug.trim().toLowerCase(),
         companyName: companyName.trim(),
         city: city.trim() || undefined,
         primaryGoal: primaryGoal.trim() || undefined,
+        needsReview,
+        goalConfidence,
         websiteUrl: websiteUrl.trim() || undefined,
         solutionCases: solutionCases.length ? solutionCases : undefined,
-        implementationIdeas: implementationIdeas.length ? implementationIdeas : undefined,
+        implementationIdeas: implementationIdeas.length
+          ? implementationIdeas.slice(0, 3)
+          : undefined,
+        status: "draft",
       });
 
+      setLastSavedSlug(persisted.slug);
       setLeads(await loadLeadPages());
+      void logProspectionEvent({
+        type: "lead_generated",
+        slug: persisted.slug,
+        companyName: persisted.companyName,
+      });
 
       toast({
-        title: "Página gerada com sucesso",
-        description: `Lead salvo em /lp/${persisted.slug}`,
+        title: "Rascunho salvo",
+        description: `Não público até revisão. Prefixo /lp/${previewSlug}-••••`,
       });
     } catch (err) {
       toast({
@@ -236,6 +256,36 @@ const AdminLeadGeneratorPage = () => {
         description: err instanceof Error ? err.message : "Tente novamente.",
         variant: "destructive",
       });
+    }
+  };
+
+  const handlePublishLead = async (lead: LeadPageConfig) => {
+    setPublishingSlug(lead.slug);
+    try {
+      const published = await saveLeadPage({
+        ...lead,
+        status: "published",
+        publishedAt: new Date().toISOString(),
+        needsReview: false,
+      });
+      setLeads(await loadLeadPages());
+      void logProspectionEvent({
+        type: "landing_published",
+        slug: published.slug,
+        companyName: published.companyName,
+      });
+      toast({
+        title: "Landing publicada",
+        description: `/lp/${published.slug} no ar (noindex).`,
+      });
+    } catch (err) {
+      toast({
+        title: "Falha ao publicar",
+        description: err instanceof Error ? err.message : "Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setPublishingSlug(null);
     }
   };
 
@@ -252,7 +302,8 @@ const AdminLeadGeneratorPage = () => {
           <p className="text-xs uppercase tracking-wider text-primary">Admin</p>
           <h1 className="mt-2 text-3xl font-heading font-bold">Gerador de Landing por Lead</h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            Preencha os dados do lead para gerar uma página dedicada em tempo real.
+            Extrai operação interna, gera até 3 propostas e salva como{" "}
+            <strong>rascunho</strong>. Só publica depois da revisão humana.
           </p>
           {!isFirebaseConfigured() ? (
             <p className="mt-3 text-sm text-amber-600 dark:text-amber-500">
@@ -383,16 +434,46 @@ const AdminLeadGeneratorPage = () => {
 
             <div>
               <label htmlFor="primaryGoal" className="mb-2 block text-sm font-medium">
-                Objetivo principal (opcional)
+                Objetivo de negócio{" "}
+                {needsReview || goalConfidence !== "high" ? (
+                  <span className="text-amber-600 dark:text-amber-400">(revisar)</span>
+                ) : null}
               </label>
               <input
                 id="primaryGoal"
                 value={primaryGoal}
-                onChange={(event) => setPrimaryGoal(event.target.value)}
-                placeholder="aumentar matrículas"
+                onChange={(event) => {
+                  setPrimaryGoal(event.target.value);
+                  setNeedsReview(!event.target.value.trim());
+                  setGoalConfidence(event.target.value.trim() ? "high" : "none");
+                }}
+                placeholder="vazio se não houver confiança — nunca cookie/slogan"
                 className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:border-primary/50"
               />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Confiança: {goalConfidence}
+                {needsReview ? " · marcado para revisão" : ""}
+              </p>
             </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-background/50 p-4 space-y-2 text-sm">
+            <p className="font-medium">Revisão — extraído × inferido × final</p>
+            <p className="text-xs text-muted-foreground">
+              <span className="font-semibold text-foreground">Site:</span> {websiteUrl || "—"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              <span className="font-semibold text-foreground">Inferido (objetivo):</span>{" "}
+              {primaryGoal || (
+                <span className="text-amber-600 dark:text-amber-400">vazio — revisar</span>
+              )}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              <span className="font-semibold text-foreground">Propostas finais:</span>{" "}
+              {implementationIdeas.length
+                ? implementationIdeas.map((i) => i.title).join(" · ")
+                : "nenhuma"}
+            </p>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
@@ -424,15 +505,18 @@ const AdminLeadGeneratorPage = () => {
           </div>
 
           <div className="rounded-lg border border-border bg-background/60 px-4 py-3 text-sm">
-            <span className="text-muted-foreground">URL gerada: </span>
-            <span className="font-medium text-primary">/lp/{generatedSlug}</span>
+            <span className="text-muted-foreground">Slug (sufixo aleatório na gravação): </span>
+            <span className="font-medium text-primary">/lp/{previewSlug}-••••</span>
+            {lastSavedSlug ? (
+              <p className="mt-1 text-xs text-muted-foreground">Último rascunho: /lp/{lastSavedSlug}</p>
+            ) : null}
           </div>
 
           <button
             type="submit"
             className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition"
           >
-            Gerar página do lead
+            Salvar rascunho (não publica)
           </button>
         </form>
 
@@ -444,7 +528,9 @@ const AdminLeadGeneratorPage = () => {
           primaryGoal={primaryGoal}
           implementationIdeas={implementationIdeas}
           solutionCases={solutionCases}
-          landingUrl={companyName.trim() ? `${appOrigin}/lp/${generatedSlug}` : undefined}
+          landingUrl={
+            lastSavedSlug ? `${appOrigin}/lp/${lastSavedSlug}` : undefined
+          }
         />
 
         <div className="mt-10">
@@ -466,44 +552,79 @@ const AdminLeadGeneratorPage = () => {
                   className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3 md:flex-row md:items-center md:justify-between"
                 >
                   <div>
-                    <p className="font-medium">{lead.companyName}</p>
+                    <p className="font-medium">
+                      {lead.companyName}{" "}
+                      <span
+                        className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                          lead.status === "published"
+                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                        }`}
+                      >
+                        {lead.status === "published" ? "publicada" : "rascunho"}
+                      </span>
+                      {lead.needsReview ? (
+                        <span className="ml-1 text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-destructive/10 text-destructive">
+                          revisar
+                        </span>
+                      ) : null}
+                    </p>
                     <p className="text-xs text-muted-foreground mt-1">
                       Segmento: {lead.segmentSlug} · Criada em{" "}
                       {new Date(lead.createdAt).toLocaleDateString("pt-BR")}
                     </p>
-                    <a
-                      href={`${appOrigin}/lp/${lead.slug}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1 inline-block text-xs text-primary hover:underline break-all"
-                    >
-                      {`${appOrigin}/lp/${lead.slug}`}
-                    </a>
+                    {lead.status === "published" ? (
+                      <a
+                        href={`${appOrigin}/lp/${lead.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 inline-block text-xs text-primary hover:underline break-all"
+                      >
+                        {`${appOrigin}/lp/${lead.slug}`}
+                      </a>
+                    ) : (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        /lp/{lead.slug} · 404 até aprovar
+                      </p>
+                    )}
                   </div>
-                  <div className="flex items-center gap-3 text-sm">
-                    <Link to={`/lp/${lead.slug}`} className="text-sm text-primary hover:underline">
-                      Abrir página
-                    </Link>
-                    <button
-                      type="button"
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(`${appOrigin}/lp/${lead.slug}`);
-                        toast({
-                          title: "Link copiado",
-                          description: `URL /lp/${lead.slug} copiada para a área de transferência.`,
-                        });
-                      }}
-                    >
-                      Copiar link
-                    </button>
+                  <div className="flex flex-wrap items-center gap-3 text-sm">
+                    {lead.status !== "published" ? (
+                      <button
+                        type="button"
+                        disabled={publishingSlug === lead.slug}
+                        className="text-sm text-primary hover:underline disabled:opacity-50"
+                        onClick={() => void handlePublishLead(lead)}
+                      >
+                        {publishingSlug === lead.slug ? "Publicando…" : "Aprovar e publicar"}
+                      </button>
+                    ) : (
+                      <Link to={`/lp/${lead.slug}`} className="text-sm text-primary hover:underline">
+                        Abrir página
+                      </Link>
+                    )}
+                    {lead.status === "published" ? (
+                      <button
+                        type="button"
+                        className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(`${appOrigin}/lp/${lead.slug}`);
+                          toast({
+                            title: "Link copiado",
+                            description: `URL /lp/${lead.slug} copiada.`,
+                          });
+                        }}
+                      >
+                        Copiar link
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       disabled={deletingSlug === lead.slug}
                       className="text-sm text-destructive hover:text-destructive/80 transition-colors disabled:opacity-50"
                       onClick={() => void handleDeleteLead(lead)}
                     >
-                      {deletingSlug === lead.slug ? "Apagando…" : "Apagar"}
+                      {deletingSlug === lead.slug ? "Apagando…" : "Rejeitar / apagar"}
                     </button>
                   </div>
                 </div>

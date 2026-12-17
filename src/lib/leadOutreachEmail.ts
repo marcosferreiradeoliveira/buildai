@@ -1,10 +1,6 @@
-import { CALENDLY_URL } from "./calendly";
 import { sanitizeCompanyName } from "./leadWebsiteExtract";
 import { resolveImplementationIdeas } from "./leadSegmentSolutions";
-import {
-  cleanIdeaDetailForDisplay,
-  cleanIdeaTitleForDisplay,
-} from "./leadIdeaFormatting";
+import { cleanIdeaTitleForDisplay } from "./leadIdeaFormatting";
 import type { LeadImplementationIdea, LeadSolutionCase } from "@/types/lead";
 
 export type OutreachEmailInput = {
@@ -14,7 +10,9 @@ export type OutreachEmailInput = {
   primaryGoal?: string;
   implementationIdeas?: LeadImplementationIdea[];
   solutionCases?: LeadSolutionCase[];
+  /** Só use no follow-up — e-mail frio NÃO inclui link. */
   landingUrl?: string;
+  includeLandingLink?: boolean;
   newsHighlight?: string;
 };
 
@@ -24,11 +22,6 @@ export type OutreachEmail = {
   bodyHtml: string;
 };
 
-export const OUTREACH_CALENDLY_URL = CALENDLY_URL;
-
-const DIVIDER = "──────────────";
-const CONTACT_OPENER = "Retomo o contato — espero que estejam bem.";
-
 const escapeHtml = (value: string): string =>
   value
     .replace(/&/g, "&amp;")
@@ -36,112 +29,76 @@ const escapeHtml = (value: string): string =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-const emailLink = (href: string, label: string): string =>
-  `<a href="${escapeHtml(href)}" style="color:#7B5CF0;font-weight:600;text-decoration:none;">${escapeHtml(label)}</a>`;
-
-const formatIdeasList = (ideas: LeadImplementationIdea[], company: string): string =>
-  ideas
-    .slice(0, 3)
-    .map((item) => {
-      const title = cleanIdeaTitleForDisplay(item.title);
-      const detail = cleanIdeaDetailForDisplay(item, company);
-      return `• ${title} · ${item.category}\n  ${detail}`;
-    })
-    .join("\n\n");
-
-const formatIdeasListHtml = (ideas: LeadImplementationIdea[], company: string): string =>
-  ideas
-    .slice(0, 3)
-    .map((item) => {
-      const title = cleanIdeaTitleForDisplay(item.title);
-      const detail = cleanIdeaDetailForDisplay(item, company);
-      return `<li style="margin:0 0 14px;"><strong>${escapeHtml(title)}</strong> <span style="color:#64748b;font-size:13px;">· ${escapeHtml(item.category)}</span><br><span style="color:#475569;font-size:14px;">${escapeHtml(detail)}</span></li>`;
-    })
-    .join("");
-
-const genericIdeasBlock = (company: string): string =>
-  [
-    `• Automação com IA — escala operacional para a ${company}`,
-    `• MicroSaaS sob medida — produto digital exclusivo`,
-    `• Copiloto de análise — decisões mais rápidas com IA`,
-  ].join("\n");
-
-const genericIdeasBlockHtml = (company: string): string =>
-  [
-    `<li style="margin:0 0 10px;"><strong>Automação com IA</strong> — escala operacional para a ${escapeHtml(company)}</li>`,
-    `<li style="margin:0 0 10px;"><strong>MicroSaaS sob medida</strong> — produto digital exclusivo</li>`,
-    `<li style="margin:0 0 10px;"><strong>Copiloto de análise</strong> — decisões mais rápidas com IA</li>`,
-  ].join("");
-
 const wrapEmailHtml = (inner: string): string =>
   `<!DOCTYPE html><html><body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.65;color:#1e293b;background:#ffffff;"><div style="max-width:600px;padding:8px 4px;">${inner}</div></body></html>`;
 
+const pickObservation = (input: OutreachEmailInput, company: string): string => {
+  const goal = input.primaryGoal?.trim();
+  if (goal && goal.length >= 20) {
+    return `Olhando a operação da ${company}, notei um ponto que costuma travar quando ${goal.charAt(0).toLowerCase()}${goal.slice(1).replace(/\.$/, "")}.`;
+  }
+  const idea = input.implementationIdeas?.[0] ?? resolveImplementationIdeas({
+    solutionCases: input.solutionCases,
+    segmentSlug: input.segmentSlug,
+    companyName: company,
+    primaryGoal: input.primaryGoal,
+  })[0];
+  if (idea) {
+    const title = cleanIdeaTitleForDisplay(idea.title);
+    return `Na ${company}, um processo que costuma ficar manual — ligado a ${title.toLowerCase()} — costuma consumir tempo da equipe sem aparecer no dia a dia.`;
+  }
+  return `Na ${company}, processos que ainda andam no WhatsApp, planilha ou e-mail costumam virar gargalo quando o volume sobe.`;
+};
+
+const pickQuestion = (input: OutreachEmailInput): string => {
+  const idea = input.implementationIdeas?.[0];
+  if (idea?.title) {
+    return `Hoje isso ainda passa por alguém da equipe no dia a dia, ou já tem algum fluxo combinado?`;
+  }
+  return `Como vocês acompanham isso hoje na prática?`;
+};
+
+/** Primeira mensagem fria: observação + pergunta. Sem link, sem pitch, sem diagnóstico. */
 export const buildOutreachEmail = (input: OutreachEmailInput): OutreachEmail => {
   const company = sanitizeCompanyName(input.companyName) || "sua empresa";
   const contact = input.contactName?.trim();
-
-  const ideas =
-    input.implementationIdeas?.length ?
-      input.implementationIdeas
-    : resolveImplementationIdeas({
-        solutionCases: input.solutionCases,
-        segmentSlug: input.segmentSlug,
-        companyName: company,
-        primaryGoal: input.primaryGoal,
-      });
-
-  const greeting = contact ? `Olá, ${contact},` : `Olá, equipe ${company},`;
+  const greeting = contact ? `Olá, ${contact},` : `Olá,`;
   const greetingHtml = contact
     ? `Olá, <strong>${escapeHtml(contact)}</strong>,`
-    : `Olá, equipe <strong>${escapeHtml(company)}</strong>,`;
+    : `Olá,`;
 
-  const landingLead = input.landingUrl
-    ? `Preparamos um diagnóstico gratuito de uso de IA para a ${company} — com implementações sugeridas para o caso de vocês:\n\n${input.landingUrl}`
-    : `Mapeamos um diagnóstico gratuito de uso de IA para a ${company}.`;
+  const observation = pickObservation(input, company);
+  const question = pickQuestion(input);
 
-  const landingLeadHtml = input.landingUrl
-    ? `<p style="margin:0 0 16px;">Preparamos um <strong>diagnóstico gratuito de uso de IA</strong> para a <strong>${escapeHtml(company)}</strong> — com implementações sugeridas para o caso de vocês:</p><p style="margin:0 0 20px;">${emailLink(input.landingUrl, "Acessar diagnóstico gratuito →")}</p>`
-    : `<p style="margin:0 0 20px;">Mapeamos um <strong>diagnóstico gratuito de uso de IA</strong> para a <strong>${escapeHtml(company)}</strong>.</p>`;
+  const followUp =
+    input.includeLandingLink && input.landingUrl
+      ? `\n\nSe fizer sentido, depois alinhamos uma conversa de 30 min com o Marcos — posso te mandar o material que montamos.`
+      : `\n\nSe fizer sentido, o próximo passo é uma conversa de 30 min com o Marcos.`;
 
-  const newsBlock = input.newsHighlight?.trim() ? `\n\n${input.newsHighlight.trim()}` : "";
-  const newsBlockHtml = input.newsHighlight?.trim()
-    ? `<p style="margin:0 0 20px;color:#475569;">${escapeHtml(input.newsHighlight.trim())}</p>`
-    : "";
-
-  const ideasBlock = ideas.length ? formatIdeasList(ideas, company) : genericIdeasBlock(company);
-  const ideasBlockHtml = ideas.length ? formatIdeasListHtml(ideas, company) : genericIdeasBlockHtml(company);
+  const followUpHtml =
+    input.includeLandingLink && input.landingUrl
+      ? `<p style="margin:0 0 20px;">Se fizer sentido, depois alinhamos uma conversa de 30 min com o Marcos — posso te mandar o material que montamos.</p>`
+      : `<p style="margin:0 0 20px;">Se fizer sentido, o próximo passo é uma conversa de 30 min com o Marcos.</p>`;
 
   const body = `${greeting}
 
-${CONTACT_OPENER}
+${observation}
 
-${landingLead}${newsBlock}
-
-Ideias principais:
-${ideasBlock}
-
-${DIVIDER}
-Próximo passo: conversa de 30 min para priorizar (sem compromisso)
-Agendar: ${OUTREACH_CALENDLY_URL}
+${question}${followUp}
 
 Abraço,
-Equipe BuildAI`;
+Marcos, da BuildAI`;
 
   const bodyHtml = wrapEmailHtml(`
 <p style="margin:0 0 16px;">${greetingHtml}</p>
-<p style="margin:0 0 16px;">${CONTACT_OPENER}</p>
-${landingLeadHtml}
-${newsBlockHtml}
-<p style="margin:0 0 8px;"><strong>Ideias principais:</strong></p>
-<ul style="margin:0 0 24px;padding-left:20px;">${ideasBlockHtml}</ul>
-<hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0;">
-<p style="margin:0 0 8px;"><strong>Próximo passo:</strong> conversa de 30 min para priorizar <span style="color:#64748b;">(sem compromisso)</span></p>
-<p style="margin:0 0 24px;">${emailLink(OUTREACH_CALENDLY_URL, "Agendar conversa →")}</p>
-<p style="margin:0;">Abraço,<br><strong>Equipe BuildAI</strong></p>
+<p style="margin:0 0 16px;">${escapeHtml(observation)}</p>
+<p style="margin:0 0 16px;">${escapeHtml(question)}</p>
+${followUpHtml}
+<p style="margin:0;">Abraço,<br><strong>Marcos, da BuildAI</strong></p>
 `);
 
   return {
-    subject: `Diagnóstico gratuito de IA — ${company}`,
+    subject: `${company} — uma dúvida rápida`,
     body: body.replace(/\n{3,}/g, "\n\n").trim(),
     bodyHtml,
   };

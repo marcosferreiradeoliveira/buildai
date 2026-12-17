@@ -9,6 +9,7 @@ type SeoHeadProps = {
   previewImageSrc: string;
   faviconHref: string;
   canonicalPath?: string;
+  noIndex?: boolean;
 };
 
 const toAbsoluteImageUrl = (src: string): string => {
@@ -37,12 +38,22 @@ const ensureLink = (rel: string) => {
   return tag;
 };
 
-const SeoHead = ({ title, description, previewImageSrc, faviconHref, canonicalPath }: SeoHeadProps) => {
+const SeoHead = ({
+  title,
+  description,
+  previewImageSrc,
+  faviconHref,
+  canonicalPath,
+  noIndex = false,
+}: SeoHeadProps) => {
   useEffect(() => {
     document.title = title;
 
     const descriptionTag = ensureMetaTag("name", "description");
     descriptionTag.content = description;
+
+    const robots = ensureMetaTag("name", "robots");
+    robots.content = noIndex ? "noindex, nofollow" : "index, follow";
 
     const path = canonicalPath ?? window.location.pathname;
     const canonicalUrl = `${SITE_ORIGIN}${path.startsWith("/") ? path : `/${path}`}`;

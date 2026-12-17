@@ -15,14 +15,20 @@ export const inferSegmentForIdeas = (
   companyName: string,
   primaryGoal?: string,
 ): string | undefined => {
-  const text = `${companyName} ${primaryGoal ?? ""}`.toLowerCase();
+  const text = `${companyName} ${primaryGoal ?? ""} ${segmentSlug ?? ""}`.toLowerCase();
   if (/\besg\b|sustentab|governança|governanca|carbono|emiss/i.test(text)) return "esg";
+  if (
+    /atacad|distribuidor|distribui[cç][aã]o|wholesale|cash\s*&?\s*carry|representante/i.test(text)
+  ) {
+    return "atacado";
+  }
   return segmentSlug;
 };
 
 export const IMPLEMENTATION_SEGMENT_SLUGS = [
   "educacao",
   "saude",
+  "atacado",
   "varejo",
   "tecnologia",
   "juridico",
@@ -157,24 +163,44 @@ const segmentTemplates: Record<string, (company: string) => LeadImplementationId
       metric: "Melhor experiência do paciente",
     },
   ],
+  atacado: (c) => [
+    {
+      category: "Software sob medida",
+      title: "Pedidos e cotação B2B",
+      description: `Se hoje a ${c} ainda fecha pedido por planilha, WhatsApp ou telefone, um sistema sob medida centraliza cotação, aprovação e status para o comprador e o representante.`,
+      metric: "Sinal: pedido ainda sobe por conversa ou planilha",
+    },
+    {
+      category: "MicroSaaS",
+      title: "Estoque, rota e entrega",
+      description: `Se a operação da ${c} separa estoque, rota e entrega em planilhas diferentes, um painel único evita ruptura e atraso sem inventar processo.`,
+      metric: "Sinal: ruptura ou atraso só aparece tarde demais",
+    },
+    {
+      category: "Automação com IA",
+      title: "Carteira do representante",
+      description: `Se o time comercial da ${c} revisita cliente na mão, um fluxo com IA prioriza carteira, alerta ruptura de visita e prepara o próximo contato.`,
+      metric: "Sinal: carteira vive na cabeça do representante",
+    },
+  ],
   varejo: (c) => [
     {
       category: "Automação com IA",
       title: "Funil de vendas e recuperação",
-      description: `Automação para a ${c} captar, qualificar e reativar leads com IA em WhatsApp, e-mail e site.`,
-      metric: "Mais conversão com menos esforço manual",
+      description: `Se a ${c} ainda qualifica e reativa lead na mão, um fluxo com IA organiza captura e follow-up no canal que o time já usa.`,
+      metric: "Sinal: lead esfria sem dono claro",
     },
     {
       category: "MicroSaaS",
       title: "Painel de estoque e pedidos",
-      description: `Visão unificada para a ${c} de pedidos, estoque e indicadores comerciais.`,
-      metric: "Operação previsível",
+      description: `Se pedidos e estoque da ${c} ainda andam em planilha, um painel único mostra o que falta e o que já saiu.`,
+      metric: "Sinal: estoque e pedido em planilhas separadas",
     },
     {
       category: "IA generativa",
-      title: "Conteúdo para e-commerce",
-      description: `Descrições, campanhas e variações de anúncios com IA para a ${c} escalar catálogo digital.`,
-      metric: "Mais produtos publicados por semana",
+      title: "Catálogo e fichas de produto",
+      description: `Se a ${c} ainda escreve descrição e variação de produto na mão, a IA acelera o catálogo mantendo o tom da marca.`,
+      metric: "Sinal: catálogo trava no texto manual",
     },
   ],
 };
@@ -182,21 +208,21 @@ const segmentTemplates: Record<string, (company: string) => LeadImplementationId
 const genericTemplates = (c: string): LeadImplementationIdea[] => [
   {
     category: "Automação com IA",
-    title: "Processos e atendimento com IA",
-    description: `Automação de fluxos repetitivos e triagem de demandas para a ${c}, liberando o time para o estratégico.`,
-    metric: "Ganho de produtividade operacional",
+    title: "Processos e triagem com IA",
+    description: `Se a ${c} ainda tria demandas repetidas na mão, um fluxo com IA organiza fila e handoff para o time.`,
+    metric: "Sinal: fila e handoff ainda manuais",
   },
   {
     category: "MicroSaaS",
     title: "Produto digital sob medida",
-    description: `Plataforma para a ${c} centralizar operação, indicadores e experiência do cliente.`,
-    metric: "Operação escalável em um só sistema",
+    description: `Se a operação da ${c} ainda vive em planilhas espalhadas, um sistema sob medida centraliza o que o time precisa ver.`,
+    metric: "Sinal: operação espalhada em planilhas",
   },
   {
     category: "IA generativa",
     title: "Copiloto de conteúdo e análise",
-    description: `IA aplicada aos dados e comunicação da ${c} para acelerar decisões e produção de materiais.`,
-    metric: "Resultados mais rápidos com IA",
+    description: `Se a ${c} ainda produz texto e análise do zero a cada vez, a IA acelera rascunhos mantendo o tom da equipe.`,
+    metric: "Sinal: produção ainda 100% manual",
   },
 ];
 
@@ -242,9 +268,13 @@ export const buildIdeasFromSolutionCases = (
   companyName: string,
   primaryGoal?: string,
 ): LeadImplementationIdea[] => {
-  const valid = (cases ?? []).filter(
-    (item) => item.title.length >= 8 && !item.title.includes("!["),
-  );
+  const valid = (cases ?? []).filter((item) => {
+    if (item.title.length < 8 || item.title.includes("![")) return false;
+    const blob = `${item.title} ${item.description}`;
+    // Cases de chrome/vitrine não alimentam proposta.
+    if (/cookie|cnpj|powered by|compre online|pular para|cadastre/i.test(blob)) return false;
+    return true;
+  });
   if (!valid.length) return [];
 
   const goalHint = extractShortGoalHint(primaryGoal);

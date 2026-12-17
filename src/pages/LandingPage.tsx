@@ -22,6 +22,7 @@ const LandingPage = ({ content }: LandingPageProps) => {
         description={content.seo.description}
         previewImageSrc={content.seo.previewImageSrc}
         faviconHref={content.seo.faviconHref}
+        noIndex={content.seo.noIndex}
       />
       <Navbar
         brandName={content.navbar.brandName}
@@ -30,7 +31,10 @@ const LandingPage = ({ content }: LandingPageProps) => {
         ctaLabel={content.navbar.ctaLabel}
         prospectCompanyName={content.prospectCompanyName}
       />
-      <HeroSection content={content.hero} secondaryCtaHref="#portfolio" />
+      <HeroSection
+        content={content.hero}
+        secondaryCtaHref={content.implementationIdeas ? "#implementacoes" : "#portfolio"}
+      />
       {content.implementationIdeas ? (
         <PortfolioSection sectionId="implementacoes" content={content.implementationIdeas} />
       ) : null}

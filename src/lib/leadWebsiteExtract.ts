@@ -19,6 +19,8 @@ export type LeadWebsiteExtract = {
   companyName?: string;
   city?: string;
   primaryGoal?: string;
+  needsReview?: boolean;
+  goalConfidence?: "high" | "low" | "none";
   segmentSlug?: string;
   solutionCases: LeadSolutionCase[];
   implementationIdeas?: LeadImplementationIdea[];
@@ -95,6 +97,19 @@ export const isInvalidCity = (city: string | undefined): boolean => {
 const SEGMENT_KEYWORDS: Record<string, string[]> = {
   educacao: ["educação", "educacao", "escola", "universidade", "ensino", "matrícula", "matricula", "pedagógico"],
   saude: ["saúde", "saude", "clínica", "clinica", "hospital", "médico", "medico", "paciente"],
+  // Atacado antes de varejo no Object.entries? Inferência força atacado abaixo.
+  atacado: [
+    "atacado",
+    "atacadista",
+    "distribuidora",
+    "distribuição",
+    "distribuicao",
+    "wholesale",
+    "cash and carry",
+    "cash & carry",
+    "representante comercial",
+    "b2b",
+  ],
   varejo: ["varejo", "e-commerce", "ecommerce", "loja", "produtos", "varejista"],
   tecnologia: ["software", "tecnologia", "saas", "startup", "digital", "ti"],
   juridico: ["advocacia", "jurídico", "juridico", "defesa do consumidor", "direito do consumidor", "procon"],
@@ -307,16 +322,26 @@ export const isInvalidCompanyName = (value: string | undefined): boolean => {
   return false;
 };
 
+const PAGE_CHROME_TAIL =
+  /^(home|in[ií]cio|contato|blog|sobre|login|cadastre-se|english|portugu[eê]s|menu|busca|search)$/i;
+
 /** Remove numeração, títulos de página e ruído — extrai a marca (ex: "08 Página de Vendas Modus Inovandi" → "Modus Inovandi"). */
 export const sanitizeCompanyName = (value: string): string => {
   let name = sanitizeMarkdownText(value).trim();
   if (!name) return name;
 
-  const segments = name.split(/\s*[|\-–—:]\s*/).map((part) => part.trim()).filter(Boolean);
-  if (segments.length > 1) {
-    const meaningful = segments.find((part) => !isInvalidCompanyName(part));
-    name = meaningful ?? segments[0] ?? name;
+  // Só | e : separam título de página. Travessão em "TESTE — Assaí" é marca, não chrome.
+  const pipeParts = name.split(/\s*[|:]\s*/).map((part) => part.trim()).filter(Boolean);
+  if (pipeParts.length > 1) {
+    const meaningful = pipeParts.find((part) => !isInvalidCompanyName(part) && !PAGE_CHROME_TAIL.test(part));
+    name = meaningful ?? pipeParts[0] ?? name;
   }
+
+  // "Marca - Home" / "Marca — Contato": remove só o rabo de chrome.
+  name = name.replace(/\s*[-–—]\s*[^-–—|]{1,24}$/i, (tail) => {
+    const label = tail.replace(/^\s*[-–—]\s*/, "").trim();
+    return PAGE_CHROME_TAIL.test(label) ? "" : tail;
+  });
 
   name = name.replace(/^\d{1,3}\s*[-.)]?\s*/, "");
 
@@ -331,17 +356,80 @@ export const sanitizeCompanyName = (value: string): string => {
   );
 };
 
+/** Banner de cookie, privacidade, menu, vitrine B2C, slogans — não é operação interna. */
+export const isSiteChromeOrNoise = (text: string): boolean => {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (!normalized) return true;
+  if (
+    /cookie|cookies|privacidade|privacy|lgpd|gdpr|termos de uso|política de|aceitar todos|prefer[eê]ncias de cookie|performance\s+cookies|strictly\s+necessary/i.test(
+      normalized,
+    )
+  ) {
+    return true;
+  }
+  if (/meta\s*ads|pixel\s+do\s+meta|facebook\s+pixel|medi[cç][aã]o|remarketing|utm_/i.test(normalized)) {
+    return true;
+  }
+  if (
+    /menu\s+principal|pular para o conte[uú]do|cadastre-se|quem somos|todos os direitos|copyright|\bcnpj\b|powered by|newsletter|inscreva-se|siga[- ]nos/i.test(
+      normalized,
+    )
+  ) {
+    return true;
+  }
+  // Nav colado (skip link + idiomas + itens de menu).
+  if (
+    /pular para|buscar\b|english\b|portugu[eê]s\b|espa[nñ]ol\b/i.test(normalized) &&
+    /(quem somos|cadastre|login|menu|busca)/i.test(normalized)
+  ) {
+    return true;
+  }
+  if (/lei\s+rouanet|\bpronac\b|veja como um projeto [eé] avaliado/i.test(normalized)) {
+    return true;
+  }
+  if (/^comprar\b|^assine\b|^pe[cç]a j[aá]\b|^saiba mais\b|^compre online\b/i.test(normalized)) {
+    return true;
+  }
+  // Loja / unidade como “case” (ex.: Assaí Boa Vista-RR).
+  if (/\b[A-Z]{2}\b/.test(text) && /\b(rr|am|ac|ro|pa|ap|to|ma|pi|ce|rn|pb|pe|al|se|ba|mg|es|rj|sp|pr|sc|rs|ms|mt|go|df)\b/i.test(normalized) && /loja|unidade|filial|endere[cç]o/i.test(normalized)) {
+    return true;
+  }
+  return false;
+};
+
 /** Texto colado do site (ex.: "Somos uma empresa B...") — não serve para hero nem metadados finais. */
 export const looksLikeScrapedMarketingCopy = (text: string): boolean => {
   const normalized = text.replace(/\s+/g, " ").trim();
   if (!normalized) return true;
+  if (isSiteChromeOrNoise(normalized)) return true;
   if (normalized.length > 170) return true;
   if (/^somos\b/i.test(normalized)) return true;
   if (/^nós\b/i.test(normalized)) return true;
-  if (/^a\s+\w+\s+é\b/i.test(normalized)) return true;
+  // Evita \b após acento (JS trata "é" como non-word sem flag u).
+  if (/^a\s+\w+\s+é(?:\s|[.,!]|$)/i.test(normalized)) return true;
   if (/empresa\s+b\b/i.test(normalized)) return true;
   if (/associad[oa]\s+(?:à|a)\s+rede/i.test(normalized)) return true;
   return false;
+};
+
+/** Objetivo de negócio utilizável — senão vazio (revisar). */
+export const resolveBusinessPrimaryGoal = (
+  candidates: Array<string | undefined>,
+): { primaryGoal?: string; goalConfidence: "high" | "low" | "none"; needsReview: boolean } => {
+  for (const candidate of candidates) {
+    const trimmed = candidate?.trim();
+    if (!trimmed) continue;
+    if (isSiteChromeOrNoise(trimmed) || looksLikeScrapedMarketingCopy(trimmed)) continue;
+    const summarized = summarizePrimaryGoal(trimmed, 160);
+    if (!summarized || isSiteChromeOrNoise(summarized) || looksLikeScrapedMarketingCopy(summarized)) {
+      continue;
+    }
+    if (summarized.length < 24) {
+      return { primaryGoal: summarized, goalConfidence: "low", needsReview: true };
+    }
+    return { primaryGoal: summarized, goalConfidence: "high", needsReview: false };
+  }
+  return { primaryGoal: undefined, goalConfidence: "none", needsReview: true };
 };
 
 const stripLeadingArticleFromCompanyName = (name: string): string => {
@@ -463,6 +551,15 @@ const inferSegmentSlug = (text: string): string | undefined => {
     return "juridico";
   }
 
+  // Atacadista/distribuidora vence “loja” de vitrine (ex.: Assaí).
+  if (
+    /atacad|distribuidor|distribui[cç][aã]o|wholesale|cash\s*&?\s*carry|representante\s+comercial/i.test(
+      normalized,
+    )
+  ) {
+    return "atacado";
+  }
+
   let best: { slug: string; score: number } | undefined;
 
   for (const [slug, keywords] of Object.entries(SEGMENT_KEYWORDS)) {
@@ -536,6 +633,8 @@ const isValidCase = (title: string, description: string): boolean => {
   }
 
   if (isLegalOrFaqContent(cleanTitle, cleanDescription)) return false;
+  if (isSiteChromeOrNoise(cleanTitle) || isSiteChromeOrNoise(cleanDescription)) return false;
+  if (isSiteChromeOrNoise(`${cleanTitle} ${cleanDescription}`)) return false;
 
   return true;
 };
@@ -733,13 +832,12 @@ export const parseLeadFromWebsiteHtml = (html: string, websiteUrl: string): Lead
   const solutionCases = enrichCasesAsSolutions(validCases, company);
   const cleanDescription = sanitizeMarkdownText(rawDescription ?? "");
   const aboutSnippet = sanitizeMarkdownText(extractAboutSnippet(html) ?? "");
-  const goalSource =
+  const goalResolved = resolveBusinessPrimaryGoal([
     cleanDescription.length >= 40 && !isLikelyLegalSnippet(cleanDescription)
       ? cleanDescription
-      : aboutSnippet.length >= 40 && !isLikelyLegalSnippet(aboutSnippet)
-        ? aboutSnippet
-        : `${company} — presença digital e operação com foco em resultado.`;
-  const primaryGoal = summarizePrimaryGoal(goalSource, 220);
+      : undefined,
+    aboutSnippet.length >= 40 && !isLikelyLegalSnippet(aboutSnippet) ? aboutSnippet : undefined,
+  ]);
 
   return {
     websiteUrl,
@@ -748,7 +846,9 @@ export const parseLeadFromWebsiteHtml = (html: string, websiteUrl: string): Lead
       const city = inferCity(combinedText);
       return city && !isInvalidCity(city) ? city : undefined;
     })(),
-    primaryGoal,
+    primaryGoal: goalResolved.primaryGoal,
+    needsReview: goalResolved.needsReview,
+    goalConfidence: goalResolved.goalConfidence,
     segmentSlug: inferSegmentSlug(combinedText),
     solutionCases,
     rawTitle,

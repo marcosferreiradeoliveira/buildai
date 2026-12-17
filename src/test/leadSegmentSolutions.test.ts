@@ -46,10 +46,11 @@ describe("leadSegmentSolutions", () => {
     );
 
     expect(ideas).toHaveLength(4);
-    expect(ideas[0].description).toMatch(/Rede Brasil|sustentabilidade/i);
+    expect(ideas[0].description).toMatch(/rede brasil|sustentabilidade|se hoje/i);
     expect(ideas[0].description).not.toMatch(/^Para a /i);
+    expect(ideas[0].description).not.toMatch(/relacionados a/i);
     expect(ideas[0].description).not.toContain("…");
-    expect(ideas[0].metric).toBe("Menos retrabalho entre equipes");
+    expect(ideas[0].metric).toMatch(/Sinal:/);
   });
 
   it("builds 4 ideas from a single solution case", () => {
@@ -61,14 +62,39 @@ describe("leadSegmentSolutions", () => {
     expect(ideas).toHaveLength(4);
     expect(new Set(ideas.map((item) => item.category)).size).toBeGreaterThanOrEqual(3);
     expect(ideas[0].title).toBe("Automação operacional");
-    expect(ideas[0].description).toContain("Jornada Digital ESG");
+    expect(ideas[0].description.toLowerCase()).toContain("jornada digital esg");
     expect(ideas[0].description).not.toMatch(/^Para a /i);
     expect(ideas[0].description).not.toContain("aplicável a");
-    expect(ideas[0].metric).toBe("Menos retrabalho entre equipes");
+    expect(ideas[0].description).not.toMatch(/relacionados a/i);
+    expect(ideas[0].metric).toMatch(/Sinal:/);
   });
 
   it("infers esg segment from company name for fallbacks", () => {
     expect(inferSegmentForIdeas("tecnologia", "ESG Soluções", "jornada ESG")).toBe("esg");
+  });
+
+  it("infers atacado over varejo for Assaí-like names", () => {
+    expect(inferSegmentForIdeas("varejo", "Assaí Atacadista", "lojas")).toBe("atacado");
+    const ideas = getSegmentImplementationIdeas("atacado", "Assaí");
+    expect(ideas.some((item) => /pedido|estoque|rota|representante/i.test(item.title))).toBe(true);
+    expect(ideas.every((item) => !/relacionados a/i.test(item.description))).toBe(true);
+  });
+
+  it("ignores cookie and store chrome as solution cases", () => {
+    const ideas = buildIdeasFromSolutionCases(
+      [
+        {
+          title: "Performance Cookies",
+          description: "These cookies allow us to count visits and traffic sources so we can measure.",
+        },
+        {
+          title: "Loja Assaí Boa Vista-RR",
+          description: "Endereço da unidade com CNPJ e Powered by no rodapé da página da loja.",
+        },
+      ],
+      "Assaí",
+    );
+    expect(ideas).toHaveLength(0);
   });
 
   it("resolves at least 3 ideas when only one case exists and no stored ideas", () => {

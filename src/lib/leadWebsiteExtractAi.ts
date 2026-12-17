@@ -2,8 +2,9 @@ import {
   filterValidCases,
   isInvalidCity,
   isInvalidCompanyName,
+  isSiteChromeOrNoise,
+  resolveBusinessPrimaryGoal,
   sanitizeCompanyName,
-  summarizePrimaryGoal,
   type LeadImplementationIdea,
   type LeadSolutionCase,
   type LeadWebsiteExtract,
@@ -12,6 +13,7 @@ import {
 const ALLOWED_SEGMENTS = [
   "educacao",
   "saude",
+  "atacado",
   "varejo",
   "tecnologia",
   "juridico",
@@ -125,12 +127,17 @@ export const parseImplementationIdeas = (
 ): LeadImplementationIdea[] => {
   if (!Array.isArray(items)) return [];
 
+  const bannedGain =
+    /\d+\s*%|economize|economia de|roi|faturamento|aumente suas vendas|garanta|promessa|em \d+ dias/i;
+  const bannedGeneric = /automatizar opera[cç][oõ]es relacionados? a/i;
+  const bannedLiteralVitrine = /veja como um projeto|lei rouanet|\bpronac\b|cookie|meta ads/i;
+
   const parsed = items
     .map((item) => ({
       title: typeof item.title === "string" ? item.title.trim() : "",
       category: normalizeCategory(item.category),
       description: typeof item.description === "string" ? item.description.trim() : "",
-      metric: typeof item.metric === "string" ? item.metric.trim() : "",
+      metric: typeof item.metric === "string" ? item.metric.trim() : "Sinal: processo manual recorrente",
     }))
     .filter(
       (item) =>
@@ -139,7 +146,11 @@ export const parseImplementationIdeas = (
         item.description.length >= 40 &&
         item.description.length <= 320 &&
         item.metric.length >= 8 &&
-        item.metric.length <= 120,
+        item.metric.length <= 120 &&
+        !bannedGain.test(`${item.title} ${item.description} ${item.metric}`) &&
+        !bannedGeneric.test(item.description) &&
+        !bannedLiteralVitrine.test(`${item.title} ${item.description}`) &&
+        !isSiteChromeOrNoise(`${item.title} ${item.description}`),
     );
 
   const seen = new Set<string>();
@@ -149,7 +160,7 @@ export const parseImplementationIdeas = (
     if (seen.has(key)) continue;
     seen.add(key);
     unique.push(item);
-    if (unique.length >= 4) break;
+    if (unique.length >= 3) break;
   }
 
   return unique;
@@ -166,16 +177,16 @@ const normalizeAiPayload = (payload: AiLeadPayload, fallback: LeadWebsiteExtract
   const implementationIdeas = parseImplementationIdeas(payload.implementationIdeas);
 
   const companyName = normalizeCompanyName(payload.companyName, fallback) ?? fallback.companyName;
-  const primaryGoal = payload.primaryGoal?.trim()
-    ? summarizePrimaryGoal(payload.primaryGoal, 220)
-    : fallback.primaryGoal;
+  const goalResolved = resolveBusinessPrimaryGoal([payload.primaryGoal, fallback.primaryGoal]);
 
   return {
     ...fallback,
     companyName,
     city:
       payload.city?.trim() && !isInvalidCity(payload.city) ? payload.city.trim() : fallback.city,
-    primaryGoal,
+    primaryGoal: goalResolved.primaryGoal,
+    needsReview: goalResolved.needsReview,
+    goalConfidence: goalResolved.goalConfidence,
     segmentSlug,
     solutionCases: solutionCases.length ? solutionCases : fallback.solutionCases,
     implementationIdeas: implementationIdeas.length
@@ -184,18 +195,20 @@ const normalizeAiPayload = (payload: AiLeadPayload, fallback: LeadWebsiteExtract
   };
 };
 
-const SYSTEM_PROMPT = `Você extrai dados de sites de empresas/instituições para montar landing pages B2B da BuildAI (IA, automação, MicroSaaS).
+const SYSTEM_PROMPT = `Você extrai dados de sites B2B para a BuildAI (sistemas sob medida para PMEs).
+IGNORE totalmente: banner de cookies, privacidade, menu, rodapé, slogans, texto de vitrine ao cliente final, Meta Ads/pixel, Lei Rouanet/PRONAC, "veja como um projeto é avaliado".
+FOQUE só em operação interna: o que vende, para quem (B2B), canais, equipe/filiais, catálogo, agendamento, orçamento, entrega, cobrança.
+
 Responda APENAS JSON válido com:
-- companyName: nome REAL da marca/empresa (NUNCA "Home", "Menu", "Contato" ou título de seção do site)
-- city (cidade sede se explícita, senão null)
-- primaryGoal: 1 ou 2 frases em TERCEIRA PESSOA com missão/oferta de valor (sintetize; nunca copie "Somos uma empresa..." do site)
+- companyName: nome REAL da marca (nunca Home/Menu/Contato)
+- city (sede explícita ou null)
+- primaryGoal: objetivo de NEGÓCIO inferido em 1 frase (terceira pessoa). Se não houver confiança, use null — NUNCA cookie, medição, privacidade ou slogan.
 - segmentSlug (${ALLOWED_SEGMENTS.join("|")})
-- solutionCases (0 a 4): produtos/serviços/cases REAIS listados no site (title + description). Não inclua FAQ, artigos jurídicos genéricos, busca do site.
-- implementationIdeas (exatamente 3 ou 4): propostas que a BuildAI pode IMPLEMENTAR para ESTE negócio (foco em solução digital, não em descrever cases que eles já têm).
-  Cada item: category (uma de: ${ALLOWED_CATEGORIES.map((c) => `"${c}"`).join(", ")}), title (nome curto da solução), description (2 frases: o que a BuildAI entrega; NÃO comece com "Para a [empresa]"), metric (benefício em poucas palavras).
-  Adapte ao contexto: instituto/ONG de defesa do consumidor → triagem de demandas, base de conhecimento, chatbot orientação, automação de atendimento (NÃO "painel de campanhas" nem "content factory" genérico de agência).
-  Escola → matrículas, retenção; clínica → agendamento; agência → conteúdo e operação; varejo → conversão e estoque.
-NÃO repita o mesmo tipo de solução com títulos parecidos. Varie as categorias quando fizer sentido.`;
+- solutionCases (0 a 3): frentes reais de operação/serviço (não FAQ, não vitrine B2C genérica)
+- implementationIdeas (exatamente 3): sistema sob medida que a BuildAI construiria.
+  Cada item: category (${ALLOWED_CATEGORIES.map((c) => `"${c}"`).join("|")}), title (curto), description (dor provável + como o sistema resolve, linguagem CONDICIONAL: "se hoje vocês fazem X na mão..."; NUNCA cite trecho literal do site; NUNCA prometa ganho/%, economia, prazo ou preço), metric (sinal de necessidade, sem número inventado).
+Prospecção fria prioriza: distribuidora/atacado, franquia/rede, contabilidade média — não clínica/escola pequena.
+NÃO invente cases. Varie categorias.`;
 
 export const enrichLeadExtractWithAi = async (
   input: LeadAiExtractInput,

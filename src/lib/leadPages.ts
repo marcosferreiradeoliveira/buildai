@@ -33,15 +33,20 @@ type LeadPageDoc = {
   companyName: string;
   city?: string | null;
   primaryGoal?: string | null;
+  needsReview?: boolean | null;
+  goalConfidence?: "high" | "low" | "none" | null;
   websiteUrl?: string | null;
   solutionCases?: LeadSolutionCase[] | null;
   implementationIdeas?: LeadImplementationIdea[] | null;
+  status?: "draft" | "published" | null;
   createdAt: string;
+  publishedAt?: string | null;
   updatedAt?: string;
 };
 
 const docToLead = (id: string, data: DocumentData): LeadPageConfig => {
   const row = data as LeadPageDoc;
+  const status = row.status === "published" ? "published" : "draft";
   return {
     id: typeof row.id === "string" && row.id ? row.id : id,
     slug: String(row.slug ?? id),
@@ -49,12 +54,16 @@ const docToLead = (id: string, data: DocumentData): LeadPageConfig => {
     companyName: String(row.companyName ?? ""),
     city: row.city ?? undefined,
     primaryGoal: row.primaryGoal ?? undefined,
+    needsReview: Boolean(row.needsReview),
+    goalConfidence: row.goalConfidence ?? (row.primaryGoal ? "low" : "none"),
     websiteUrl: row.websiteUrl ?? undefined,
     solutionCases: Array.isArray(row.solutionCases) ? row.solutionCases : undefined,
     implementationIdeas: Array.isArray(row.implementationIdeas)
       ? row.implementationIdeas
       : undefined,
+    status,
     createdAt: String(row.createdAt ?? new Date().toISOString()),
+    publishedAt: row.publishedAt ?? undefined,
   };
 };
 
@@ -142,6 +151,7 @@ export const saveLeadPage = async (
       ? String((existing.data() as LeadPageDoc).id ?? lead.slug)
       : crypto.randomUUID();
 
+    const status = lead.status === "published" ? "published" : "draft";
     const payload: LeadPageDoc = {
       id,
       slug: lead.slug,
@@ -149,10 +159,14 @@ export const saveLeadPage = async (
       companyName: lead.companyName,
       city: lead.city ?? null,
       primaryGoal: lead.primaryGoal ?? null,
+      needsReview: lead.needsReview ?? null,
+      goalConfidence: lead.goalConfidence ?? null,
       websiteUrl: lead.websiteUrl ?? null,
       solutionCases: lead.solutionCases?.length ? lead.solutionCases : null,
       implementationIdeas: lead.implementationIdeas?.length ? lead.implementationIdeas : null,
+      status,
       createdAt,
+      publishedAt: status === "published" ? (lead.publishedAt ?? now) : null,
       updatedAt: now,
     };
 
@@ -160,7 +174,31 @@ export const saveLeadPage = async (
     return docToLead(lead.slug, payload);
   }
 
-  return saveLeadPageLocal(lead);
+  return saveLeadPageLocal({ ...lead, status: lead.status ?? "draft" });
+};
+
+/** Evento leve no Firestore (tenant BuildAI / aicrm). Falha silenciosa. */
+export const logProspectionEvent = async (event: {
+  type: "lead_generated" | "landing_published" | "email_sent";
+  slug?: string;
+  companyName?: string;
+  meta?: Record<string, string | undefined>;
+}): Promise<void> => {
+  const db = getFirestoreDb();
+  if (!db) return;
+  try {
+    const id = crypto.randomUUID();
+    const { meta, ...rest } = event;
+    await setDoc(doc(db, "buildai_prospection_events", id), {
+      ...rest,
+      ...(meta ? { meta } : {}),
+      origem: "prospeccao_landing",
+      tenant: "BuildAI",
+      createdAt: new Date().toISOString(),
+    });
+  } catch {
+    // não bloqueia o fluxo do admin
+  }
 };
 
 const removeLeadPageLocal = (slug: string, id?: string) => {
@@ -278,29 +316,29 @@ export const buildLeadHeroDescription = (
 
   if (goal && !looksLikeScrapedMarketingCopy(goal)) {
     const pitch = summarizePrimaryGoal(goal, 140).replace(/\.$/, "");
-    return `Identificamos oportunidades de IA e automação para a ${companyName}${cityLabel}, com foco em ${pitch.toLowerCase()}.`;
+    return `Para a ${companyName}${cityLabel}, o gargalo mais provável hoje é ${pitch.toLowerCase()}. Abaixo, três sistemas sob medida que a BuildAI pode construir.`;
   }
 
-  return `Diagnóstico gratuito com implementações de IA e automação sugeridas para a ${companyName}, sem compromisso.`;
+  return `Para a ${companyName}${cityLabel}, montamos três propostas de sistema sob medida a partir da operação — sem pitch de WhatsApp, sem promessa genérica.`;
 };
 
-export const createLeadSlug = (segmentSlug: string, companyName: string): string => {
-  const normalizedCompany = companyName
+const randomSlugSuffix = (): string => Math.random().toString(36).slice(2, 6);
+
+const slugifyPart = (value: string): string =>
+  value
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 
-  const normalizedSegment = segmentSlug
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
+/** Preview estável (sem sufixo). */
+export const createLeadSlugBase = (segmentSlug: string, companyName: string): string =>
+  `${slugifyPart(companyName) || "empresa"}-${slugifyPart(segmentSlug) || "segmento"}`;
 
-  return `${normalizedCompany || "empresa"}-${normalizedSegment || "segmento"}`;
-};
+/** Slug público com sufixo aleatório curto (não enumera a lista de leads). */
+export const createLeadSlug = (segmentSlug: string, companyName: string): string =>
+  `${createLeadSlugBase(segmentSlug, companyName)}-${randomSlugSuffix()}`;
 
 const toProjectItems = (ideas: LeadImplementationIdea[]): ProjectItem[] =>
   ideas.map((item) => ({
@@ -327,50 +365,102 @@ export const buildLandingContentFromLead = (lead: LeadPageConfig): LandingConten
   const buildai = baseLandingContent;
   const companyName = sanitizeCompanyName(lead.companyName);
   const safeCity = lead.city && !isInvalidCity(lead.city) ? lead.city : undefined;
-
   const cityLabel = safeCity ? ` em ${safeCity}` : "";
-  const cleanGoalForLabels =
-    lead.primaryGoal?.trim() && !/!\[|blob:/i.test(lead.primaryGoal)
-      ? lead.primaryGoal.trim()
-      : "";
-  const objectiveLabel = cleanGoalForLabels ? ` com foco em ${cleanGoalForLabels}` : "";
+  const ideas = buildImplementationIdeas(lead).slice(0, 3);
 
   content.prospectCompanyName = companyName;
+  content.showTrustSections = false;
 
-  content.seo.title = `Diagnóstico gratuito de IA — ${companyName} | BuildAI`;
-  content.seo.description = `Diagnóstico gratuito de uso de IA da BuildAI para ${companyName}${cityLabel}: oportunidades de automação e software sob medida para o caso de vocês.`;
+  content.seo.title = `Sistema sob medida para ${companyName} | BuildAI`;
+  content.seo.description = `Propostas de sistema sob medida da BuildAI para a ${companyName}${cityLabel}.`;
   content.seo.previewImageSrc = buildai.seo.previewImageSrc;
   content.seo.faviconHref = buildai.seo.faviconHref;
+  content.seo.noIndex = true;
 
   content.navbar.brandName = buildai.navbar.brandName;
   content.navbar.logoSrc = buildai.navbar.logoSrc;
   content.navbar.navLinks = [
-    { label: "Implementações", href: "#implementacoes" },
+    { label: "Propostas", href: "#implementacoes" },
     { label: "Portfólio", href: "#portfolio" },
-    { label: "Serviços", href: "#servicos" },
-    { label: "Processo", href: "#build-in-public" },
-    { label: "Tecnologias", href: "#tech-stack" },
     { label: "Contato", href: "#contato" },
   ];
-  content.navbar.ctaLabel = "Agendar diagnóstico";
+  content.navbar.ctaLabel = "Construa agora o seu";
 
-  content.hero.badge = "Diagnóstico gratuito de IA";
-  content.hero.title = "Diagnóstico de uso de IA para";
+  content.hero.badge = "Sistema sob medida para PMEs";
+  content.hero.title = "Propostas para";
   content.hero.highlightedText = companyName;
   content.hero.titleSuffix = undefined;
-
   content.hero.description = buildLeadHeroDescription(companyName, safeCity, lead.primaryGoal);
-  content.hero.primaryCtaLabel = "Pedir orçamento no WhatsApp";
-  content.hero.secondaryCtaLabel = "Ver cases";
+  content.hero.primaryCtaLabel = "Construa agora o seu";
+  content.hero.secondaryCtaLabel = "Ver propostas";
+  content.hero.compact = true;
+  content.hero.whatsappMessage = `Olá, Marcos. Vi as propostas para a ${companyName} e quero conversar.`;
+  // Propostas na primeira tela (pills), não stats genéricos da home.
+  content.hero.stats = ideas.slice(0, 3).map((item) => ({
+    value: item.title.slice(0, 48),
+    label: "",
+  }));
 
-  content.services.description = `A BuildAI recomenda para a ${companyName}${cityLabel} soluções de IA e automação alinhadas às metas do negócio.`;
+  content.services = {
+    eyebrow: "Sob medida",
+    title: "O que a BuildAI constrói para",
+    highlightedText: companyName,
+    description: `Sistemas encaixados na operação da ${companyName}${cityLabel} — WhatsApp só como canal de conversa com o Marcos, nunca como o produto.`,
+    items: [
+      {
+        title: "Sistema sob medida",
+        description: "Fluxo interno, painéis e regras da operação — no lugar de planilha e retrabalho.",
+        tag: "Operação",
+      },
+      {
+        title: "Integração entre ferramentas",
+        description: "Se hoje os dados passam de mão em mão, o sistema liga as pontas sem inventar processo.",
+        tag: "Integração",
+      },
+      {
+        title: "Acompanhamento com o Marcos",
+        description: "Escopo combinado junto, construção acompanhada, entrega no que importa para a equipe.",
+        tag: "Parceria",
+      },
+    ],
+  };
 
   content.implementationIdeas = {
-    eyebrow: "Diagnóstico gratuito",
-    title: "Oportunidades de IA para",
+    eyebrow: "Propostas",
+    title: "Sistemas sob medida para",
     highlightedText: companyName,
-    description: `Implementações sugeridas pela BuildAI com base no contexto da ${companyName}:`,
-    items: buildImplementationIdeas(lead),
+    description: `Três caminhos possíveis — linguagem condicional, sem promessa de ganho:`,
+    items: ideas,
+  };
+
+  // Sem cronograma inventado na landing do lead.
+  content.process = {
+    ...buildai.process,
+    eyebrow: "Como trabalhamos",
+    title: "Conversa, escopo,",
+    highlightedText: "construção",
+    description:
+      "Começa com 30 min com o Marcos. Escopo combinado. Sem prazo ou preço inventados nesta página.",
+    timeline: [
+      {
+        date: "1",
+        title: "Conversa",
+        description: "Entende a operação e o gargalo real.",
+        status: "done",
+      },
+      {
+        date: "2",
+        title: "Escopo",
+        description: "Define o sistema sob medida — o que entra e o que fica de fora.",
+        status: "active",
+      },
+      {
+        date: "3",
+        title: "Construção",
+        description: "Entregas acompanhadas. Você vê o sistema nascer.",
+        status: "upcoming",
+      },
+    ],
   };
 
   content.portfolio = {
@@ -378,14 +468,15 @@ export const buildLandingContentFromLead = (lead: LeadPageConfig): LandingConten
     eyebrow: "Portfólio BuildAI",
     title: "Confira nosso",
     highlightedText: "portfólio",
-    description: "Cases reais que a BuildAI já entregou em automação, MicroSaaS e software sob medida.",
+    description: "Cases reais de automação, MicroSaaS e software sob medida.",
     backgroundImageSrc: undefined,
+    items: buildai.portfolio.items.filter((item) => !/whatsapp|atendente/i.test(item.title)),
   };
 
-  content.contact.title = "Pronto para transformar a";
+  content.contact.title = "Construa agora o sistema da";
   content.contact.highlightedText = companyName;
-  content.contact.description = `Converse com a BuildAI e veja como aplicar IA e automação na ${companyName}${objectiveLabel}.`;
-  content.contact.submitLabel = "Quero conversar com a BuildAI";
+  content.contact.description = `Conversa direta no WhatsApp com o Marcos — sem pitch automático.`;
+  content.contact.submitLabel = "Construa agora o seu";
   content.contact.copyrightName = buildai.contact.copyrightName;
 
   return content;

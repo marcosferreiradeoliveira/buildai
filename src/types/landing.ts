@@ -66,6 +66,7 @@ export type LandingContent = {
     description: string;
     previewImageSrc: string;
     faviconHref: string;
+    noIndex?: boolean;
   };
   navbar: {
     brandName: string;
@@ -83,6 +84,10 @@ export type LandingContent = {
     secondaryCtaLabel: string;
     stats: HeroStat[];
     backgroundImageSrc?: string;
+    /** Landing /lp: hero mais baixo para propostas entrarem na 1ª tela. */
+    compact?: boolean;
+    /** Mensagem pré-preenchida do WhatsApp (só destino de conversa). */
+    whatsappMessage?: string;
   };
   services: {
     eyebrow: string;

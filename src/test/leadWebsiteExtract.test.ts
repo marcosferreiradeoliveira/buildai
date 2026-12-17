@@ -33,6 +33,23 @@ describe("leadWebsiteExtract", () => {
     expect(result.solutionCases).toEqual([]);
   });
 
+  it("never uses cookie banner text as primary goal", () => {
+    const html = `
+      <html>
+        <head>
+          <title>Oráculo Cultural</title>
+          <meta property="og:site_name" content="Oráculo Cultural" />
+          <meta name="description" content="Cookies e medição (Meta Ads) Usamos o pixel Meta para campanhas." />
+        </head>
+        <body><p>Aceitar todos os cookies. Política de privacidade.</p></body>
+      </html>
+    `;
+
+    const result = parseLeadFromWebsiteHtml(html, "https://oraculo.example");
+    expect(result.primaryGoal ?? "").not.toMatch(/cookie|meta\s*ads|pixel/i);
+    expect(result.needsReview).toBe(true);
+  });
+
   it("extracts cases from portfolio sections as possible solutions", () => {
     const html = `
       <section id="portfolio">
@@ -123,37 +140,50 @@ describe("leadWebsiteExtract", () => {
     expect(result.companyName).toBeTruthy();
   });
 
-  it("summarizes primary goal in complete sentences", () => {
-    const html = `
+  it("keeps short operational goals and marks marketing fluff for review", () => {
+    const operational = parseLeadFromWebsiteHtml(
+      `
+      <html>
+        <head>
+          <title>Norte Atacado</title>
+          <meta property="og:site_name" content="Norte Atacado" />
+          <meta name="description" content="Distribuição B2B de alimentos secos para varejo no Sul, com pedido e entrega programada." />
+        </head>
+      </html>
+    `,
+      "https://norteatacado.com.br",
+    );
+    expect(operational.primaryGoal).toMatch(/distribui|B2B|varejo/i);
+    expect(operational.needsReview).toBe(false);
+
+    const fluff = parseLeadFromWebsiteHtml(
+      `
       <html>
         <head>
           <title>ESG Expert</title>
           <meta name="description" content="Da transmissão do conhecimento à aplicação prática em ESG, sua organização terá acesso a suporte digital de especialistas em todas as etapas da jornada ESG. Oferecemos todas as ferramentas necessárias para evoluir." />
         </head>
       </html>
-    `;
-
-    const result = parseLeadFromWebsiteHtml(html, "https://esgexpert.com.br");
-    expect(result.primaryGoal).toMatch(/\.$/);
-    expect(result.primaryGoal).not.toContain("…");
-    expect(result.primaryGoal).toContain("ESG");
+    `,
+      "https://esgexpert.com.br",
+    );
+    expect(fluff.primaryGoal).toBeUndefined();
+    expect(fluff.needsReview).toBe(true);
   });
 
-  it("decodes HTML entities in meta description for primary goal", () => {
+  it("rejects first-person marketing meta as primary goal", () => {
     const html = `
       <html>
         <head>
           <title>Contsimples</title>
-          <meta name="description" content="A Contsimples &eacute; um escrit&oacute;rio de contabilidade online que disp&otilde;e de uma plataforma digital exclusiva desenvolvida para tornar mais simples a sua rela&ccedil;&atilde;o com o seu contador." />
+          <meta name="description" content="A Contsimples &eacute; um escrit&oacute;rio de contabilidade online que disp&otilde;e de uma plataforma digital exclusiva." />
         </head>
       </html>
     `;
 
     const result = parseLeadFromWebsiteHtml(html, "https://contsimples.com.br");
-    expect(result.primaryGoal).toContain("é um escritório");
-    expect(result.primaryGoal).toContain("relação");
-    expect(result.primaryGoal).not.toContain("&eacute;");
-    expect(result.primaryGoal).not.toContain("&ccedil;");
+    expect(result.primaryGoal).toBeUndefined();
+    expect(result.needsReview).toBe(true);
   });
 
   it("strips numbered page titles from company name", () => {
@@ -184,5 +214,38 @@ describe("leadWebsiteExtract", () => {
 
   it("strips leading article from company name", () => {
     expect(sanitizeCompanyName("A Move Social")).toBe("Move Social");
+  });
+
+  it("keeps brand on both sides of an em dash", () => {
+    expect(sanitizeCompanyName("TESTE — Assaí")).toBe("TESTE — Assaí");
+    expect(sanitizeCompanyName("Assaí | Home")).toBe("Assaí");
+  });
+
+  it("rejects nav chrome as primary goal", () => {
+    const html = `
+      <html>
+        <head>
+          <title>Assaí Atacadista</title>
+          <meta property="og:site_name" content="Assaí Atacadista" />
+          <meta name="description" content="Pular para o conteúdo principal Buscar Cadastre-se ENGLISH Quem somos Nossas lojas" />
+        </head>
+      </html>
+    `;
+    const result = parseLeadFromWebsiteHtml(html, "https://example-assai.test");
+    expect(result.primaryGoal).toBeUndefined();
+    expect(result.needsReview).toBe(true);
+    expect(result.segmentSlug).toBe("atacado");
+  });
+
+  it("rejects cookie and footer chrome as portfolio cases", () => {
+    const html = `
+      <html><body>
+        <article><h2>Performance Cookies</h2><p>These cookies allow us to count visits and traffic sources so we can measure and improve the performance of our site checkbox accept.</p></article>
+        <article><h2>CNPJ e Powered by</h2><p>Todos os direitos reservados. CNPJ 00.000.000/0001-00. Powered by VTEX commerce platform footer links.</p></article>
+      </body></html>
+    `;
+    const cases = extractCasesFromWebsiteHtml(html, "https://example-assai.test");
+    expect(cases.every((item) => !/cookie|cnpj|powered by/i.test(item.title))).toBe(true);
+    expect(cases.every((item) => !/cookie|cnpj|powered by/i.test(item.description))).toBe(true);
   });
 });

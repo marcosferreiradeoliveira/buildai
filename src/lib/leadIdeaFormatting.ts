@@ -26,10 +26,21 @@ export const isUsablePersonalizationHint = (hint: string | null | undefined): hi
   if (/^(atuamos|somos|nós|busca|facilitar|planejar|apoiar|como|que|para|com)\b/i.test(t)) {
     return false;
   }
+  // Vitrine B2C / menu / fragmento cortado — não vira “relacionados a …”.
+  if (
+    /compre online|cadastre|cookie|cnpj|powered by|pular para|quem somos|saiba mais|pe[cç]a j[aá]/i.test(
+      t,
+    )
+  ) {
+    return false;
+  }
+  if (/\b(rr|am|ac|ro|pa|ap|to|ma|pi|ce|rn|pb|pe|al|se|ba|mg|es|rj|sp|pr|sc|rs|ms|mt|go|df)\b/i.test(t)) {
+    return false;
+  }
 
   const words = t.split(/\s+/);
   if (words.length > 6) return false;
-  if (/^(de|da|do|das|dos|a|o|as|os|suas|seus|tomada)$/i.test(words[words.length - 1] ?? "")) {
+  if (/^(de|da|do|das|dos|a|o|as|os|suas|seus|tomada|e)$/i.test(words[words.length - 1] ?? "")) {
     return false;
   }
 
@@ -111,7 +122,9 @@ export const looksLikeBrokenPersonalizedDescription = (description: string): boo
   if (/indicadores em (atuamos|planejar|apoiar|busca|facilitar)\b/.test(normalized)) return true;
   if (/materiais em (atuamos|planejar|apoiar|busca|facilitar)\b/.test(normalized)) return true;
   if (/entregas em (atuamos|planejar|apoiar|busca|facilitar)\b/.test(normalized)) return true;
-  if (/relacionados a (atuamos|planejar|apoiar|busca|facilitar|suas)\b/.test(normalized)) return true;
+  // Qualquer “relacionados a …” (fragmento de vitrine) — reescreve sem hint.
+  if (/relacionados a\b/.test(normalized)) return true;
+  if (/automatizar operações relacionados/.test(normalized)) return true;
   if (/tomada de[,]?\s*(com triagem|$)/.test(normalized)) return true;
   return false;
 };
@@ -137,36 +150,36 @@ export const buildPersonalizedIdeaCopy = (
   hint: string | null,
   kind: "automacao" | "painel" | "ia" | "hub",
 ): { description: string; metric: string } => {
-  const focus = isUsablePersonalizationHint(hint) ? ` relacionados a ${hint}` : "";
+  const usable = isUsablePersonalizationHint(hint) ? hint : null;
 
   switch (kind) {
     case "automacao":
       return {
-        description: focus
-          ? `Fluxos com IA para automatizar operações${focus}, com triagem, aprovações e handoff entre equipes.`
-          : `Fluxos com IA para triar demandas, aprovar entregas e repassar tarefas entre equipes sem retrabalho.`,
-        metric: "Menos retrabalho entre equipes",
+        description: usable
+          ? `Se hoje ${usable.toLowerCase()} ainda anda na mão ou em planilha, um fluxo com IA tria, aprova e faz handoff entre equipes.`
+          : `Se hoje a equipe ainda tria e aprova na mão, um fluxo com IA organiza demandas e handoff sem retrabalho.`,
+        metric: "Sinal: aprovação e handoff ainda manuais",
       };
     case "painel":
       return {
-        description: focus
-          ? `Painel digital para acompanhar status, prazos e indicadores${focus} em tempo real.`
-          : `Produto digital para centralizar status, prazos e indicadores da operação em um só lugar.`,
-        metric: "Visão única da operação",
+        description: usable
+          ? `Se status e prazos de ${usable.toLowerCase()} ainda ficam espalhados, um painel sob medida centraliza o que a operação precisa ver.`
+          : `Se status, prazos e indicadores ainda ficam em planilhas, um painel sob medida centraliza a operação.`,
+        metric: "Sinal: visão da operação espalhada",
       };
     case "ia":
       return {
-        description: focus
-          ? `IA generativa para acelerar entregas, variações e materiais${focus}, mantendo consistência.`
-          : `IA para acelerar entregas, variações e materiais com consistência e qualidade.`,
-        metric: "Mais volume sem aumentar headcount",
+        description: usable
+          ? `Se materiais ligados a ${usable.toLowerCase()} ainda nascem do zero a cada vez, a IA acelera rascunhos mantendo o tom da equipe.`
+          : `Se textos e materiais ainda nascem do zero a cada vez, a IA acelera rascunhos com consistência.`,
+        metric: "Sinal: produção textual ainda 100% manual",
       };
     case "hub":
       return {
-        description: focus
-          ? `Hub sob medida para organizar assets, versões e entregas${focus} com menos fricção.`
-          : `Workflow sob medida para organizar assets, versões e entregas com menos fricção.`,
-        metric: "Menos fricção entre equipes e clientes",
+        description: usable
+          ? `Se entregas de ${usable.toLowerCase()} ainda passam de mão em mão, um hub sob medida organiza versões e próximos passos.`
+          : `Se entregas ainda passam de mão em mão, um workflow sob medida organiza versões e próximos passos.`,
+        metric: "Sinal: entrega sem dono nem versão clara",
       };
   }
 };

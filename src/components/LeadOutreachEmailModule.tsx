@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { buildMailtoUrl, buildOutreachEmail } from "@/lib/leadOutreachEmail";
+import { logProspectionEvent } from "@/lib/leadPages";
 import {
   connectGmail,
   createGmailDraft,
@@ -152,6 +153,13 @@ const LeadOutreachEmailModule = ({
     setSending(true);
     try {
       await sendGmailDraft(draftId);
+      const slugFromUrl = landingUrl?.match(/\/lp\/([^/?#]+)/)?.[1];
+      void logProspectionEvent({
+        type: "email_sent",
+        slug: slugFromUrl,
+        companyName,
+        meta: { to: recipientEmail?.trim() || undefined },
+      });
       toast({
         title: "E-mail enviado",
         description: `Mensagem enviada para ${recipientEmail} via Gmail.`,
@@ -178,7 +186,7 @@ const LeadOutreachEmailModule = ({
         <p className="text-xs uppercase tracking-wider text-primary">Outreach</p>
         <h2 className="mt-1 text-xl font-heading font-semibold">E-mail para o cliente</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Novidades da BuildAI, implementações de IA e convite para diagnóstico gratuito. Conecte o
+          E-mail frio: observação + pergunta, sem link e sem diagnóstico. Assinado Marcos. Conecte o
           Gmail para criar rascunho e enviar após aprovação.
         </p>
       </div>
@@ -188,8 +196,9 @@ const LeadOutreachEmailModule = ({
           {gmailLoading ?
             <span className="text-muted-foreground">Verificando Gmail…</span>
           : !gmailStatus?.configured ?
-            <span className="text-amber-600 dark:text-amber-500">
-              Gmail não configurado no servidor (GOOGLE_CLIENT_ID / SECRET / REDIRECT_URI).
+            <span className="text-muted-foreground">
+              Gmail <span className="font-medium text-foreground">não configurado</span> — envio
+              fica só por mailto até o OAuth estar no ambiente.
             </span>
           : gmailReady ?
             <span>

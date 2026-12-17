@@ -30,7 +30,7 @@ export const createDefaultWhatsAppMessage = (companyName: string): string =>
   `Olá, quero mais informações sobre sistemas e automações para ${companyName}`;
 
 export const createProspectWhatsAppMessage = (prospectCompany: string): string =>
-  `Olá, BuildAI! Vi a proposta para ${prospectCompany} e gostaria de conversar.`;
+  `Olá, Marcos. Vi as propostas para a ${prospectCompany} e quero conversar.`;
 
 export const openWhatsApp = (message?: string, source = "whatsapp") => {
   trackWhatsAppClick(source);

@@ -20,7 +20,14 @@ const LeadLandingPage = () => {
     const run = async () => {
       try {
         const data = await loadLeadPageBySlug(leadSlug);
-        if (!cancelled) setLead(data);
+        if (!cancelled) {
+          // Rascunho sem revisão humana: não expõe personalização.
+          if (!data || data.status !== "published") {
+            setLead(null);
+            return;
+          }
+          setLead(data);
+        }
       } catch {
         if (!cancelled) setLead(null);
       }

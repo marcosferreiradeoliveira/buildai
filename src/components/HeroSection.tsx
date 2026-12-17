@@ -8,8 +8,12 @@ type HeroSectionProps = {
 };
 
 const HeroSection = ({ content, secondaryCtaHref = "#portfolio" }: HeroSectionProps) => {
+  const sectionClass = content.compact
+    ? "relative flex items-center justify-center hero-gradient overflow-hidden pt-28 pb-12 min-[481px]:pb-10"
+    : "relative min-h-screen flex items-center justify-center hero-gradient overflow-hidden pb-44 min-[481px]:pb-16";
+
   return (
-    <section className="relative min-h-screen flex items-center justify-center hero-gradient overflow-hidden pb-44 min-[481px]:pb-16">
+    <section className={sectionClass}>
       {content.backgroundImageSrc ? (
         <img
           src={content.backgroundImageSrc}
@@ -76,6 +80,7 @@ const HeroSection = ({ content, secondaryCtaHref = "#portfolio" }: HeroSectionPr
           >
             <WhatsAppLink
               source="hero"
+              message={content.whatsappMessage}
               className="inline-flex max-w-full items-center justify-center bg-primary text-primary-foreground px-8 py-3.5 rounded-lg font-semibold text-base hover:opacity-90 transition neon-glow text-center"
             >
               {content.primaryCtaLabel}
@@ -83,7 +88,9 @@ const HeroSection = ({ content, secondaryCtaHref = "#portfolio" }: HeroSectionPr
             <button
               type="button"
               onClick={() =>
-                document.querySelector(secondaryCtaHref)?.scrollIntoView({ behavior: "smooth" })
+                document
+                  .querySelector(content.compact ? "#implementacoes" : secondaryCtaHref)
+                  ?.scrollIntoView({ behavior: "smooth" })
               }
               className="px-8 py-3.5 rounded-lg font-semibold text-base border border-border text-foreground hover:bg-secondary transition"
             >

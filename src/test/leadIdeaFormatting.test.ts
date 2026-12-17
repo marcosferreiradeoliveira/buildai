@@ -65,7 +65,9 @@ describe("leadIdeaFormatting", () => {
   it("builds personalized copy with client context", () => {
     const copy = buildPersonalizedIdeaCopy("LogBrasil", "Gestão de Frotas", "automacao");
 
-    expect(copy.description).toContain("Gestão de Frotas");
+    expect(copy.description.toLowerCase()).toContain("gestão de frotas");
+    expect(copy.description).toMatch(/^Se hoje/i);
+    expect(copy.description).not.toMatch(/relacionados a/i);
     expect(copy.description).not.toMatch(/^Para a /i);
     expect(copy.description).not.toContain("em Atuamos");
   });
@@ -108,15 +110,15 @@ describe("leadIdeaFormatting", () => {
         title: "Automação operacional",
         category: "Automação com IA",
         description:
-          "Para a LogBrasil, fluxos com IA para automatizar operações relacionados a Gestão de Frotas, com triagem, aprovações e handoff entre equipes.",
-        metric: "Menos retrabalho entre equipes",
+          "Se hoje gestão de frotas ainda anda na mão ou em planilha, um fluxo com IA tria, aprova e faz handoff entre equipes.",
+        metric: "Sinal: aprovação e handoff ainda manuais",
       },
       "LogBrasil",
     );
 
-    expect(detail).toContain("Gestão de Frotas");
+    expect(detail.toLowerCase()).toContain("gestão de frotas");
     expect(detail).not.toMatch(/^Para a LogBrasil/i);
-    expect(detail).toContain("Menos retrabalho entre equipes");
+    expect(detail).toContain("Sinal:");
   });
 
   it("strips redundant company opener from descriptions", () => {
@@ -132,5 +134,7 @@ describe("leadIdeaFormatting", () => {
     expect(isUsablePersonalizationHint("Gestão de Frotas")).toBe(true);
     expect(isUsablePersonalizationHint("planejar suas")).toBe(false);
     expect(isUsablePersonalizationHint("Atuamos como elo")).toBe(false);
+    expect(isUsablePersonalizationHint("Compre online e")).toBe(false);
+    expect(isUsablePersonalizationHint("Assaí Boa Vista RR")).toBe(false);
   });
 });

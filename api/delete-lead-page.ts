@@ -31,14 +31,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       id: typeof body.id === "string" ? body.id : undefined,
     });
 
-    if (!result.ok && result.reason === "no_firebase") {
-      return res.status(503).json({
-        error:
-          "Configure FIREBASE_PROJECT_ID e FIREBASE_API_KEY nas variáveis da Vercel (Settings → Environment Variables).",
-      });
-    }
-
     if (!result.ok) {
+      if (result.reason === "no_firebase") {
+        return res.status(503).json({
+          error:
+            "Configure FIREBASE_PROJECT_ID e FIREBASE_API_KEY nas variáveis da Vercel (Settings → Environment Variables).",
+        });
+      }
       return res.status(404).json({ error: "Lead não encontrado no banco." });
     }
 

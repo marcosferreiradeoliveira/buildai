@@ -15,16 +15,34 @@ const formatDate = (value?: string): string => {
   return date.toLocaleDateString("pt-BR");
 };
 
+const isNotConfiguredError = (error: unknown): boolean => {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return /HUBSPOT_ACCESS_TOKEN|não configurado|503|not configured/i.test(message);
+};
+
 const HubspotLeadsSection = ({ onSelectLead, extractingLeadId }: HubspotLeadsSectionProps) => {
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ["hubspot-leads"],
     queryFn: fetchHubspotLeads,
     staleTime: 60_000,
-    retry: 1,
+    retry: false,
   });
 
   const leads = data ?? [];
   const isBusy = Boolean(extractingLeadId);
+  const notConfigured = Boolean(error && isNotConfiguredError(error));
+
+  if (notConfigured) {
+    return (
+      <section className="mb-10 rounded-2xl border border-border bg-card/60 p-5">
+        <p className="text-xs uppercase tracking-wider text-muted-foreground">HubSpot</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Integração <span className="font-medium text-foreground">não configurada</span> — oculta
+          na operação diária. Configure o token só no ambiente de deploy.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className="mb-10 rounded-2xl border border-border bg-card p-6 md:p-8">
@@ -33,8 +51,7 @@ const HubspotLeadsSection = ({ onSelectLead, extractingLeadId }: HubspotLeadsSec
           <p className="text-xs uppercase tracking-wider text-primary">HubSpot</p>
           <h2 className="mt-1 text-xl font-heading font-semibold">Leads do CRM</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Clique no contato para inferir o site pelo e-mail corporativo (ou website do HubSpot) e
-            puxar automaticamente nome, segmento e propostas de implementação.
+            Clique no contato para inferir o site e puxar nome, segmento e propostas.
           </p>
         </div>
         <button
@@ -79,26 +96,18 @@ const HubspotLeadsSection = ({ onSelectLead, extractingLeadId }: HubspotLeadsSec
                     </p>
                     <p className="text-xs text-muted-foreground mt-1 truncate">
                       {lead.email ?? "Sem e-mail"}
-                      {lead.phone ? ` · ${lead.phone}` : ""}
-                    </p>
-                    {inferredUrl ? (
-                      <p className="mt-1 text-xs text-primary truncate">Site: {inferredUrl}</p>
-                    ) : (
-                      <p className="mt-1 text-xs text-amber-600 dark:text-amber-500">
-                        Sem site detectável (e-mail genérico ou sem website)
-                      </p>
-                    )}
-                    <p className="text-[10px] text-muted-foreground mt-1">
-                      Criado em {formatDate(lead.createdAt)}
+                      {inferredUrl ? ` · ${inferredUrl}` : ""}
+                      {" · "}
+                      {formatDate(lead.createdAt)}
                     </p>
                   </div>
                   <button
                     type="button"
-                    disabled={isBusy || !inferredUrl}
+                    disabled={isBusy}
                     onClick={() => onSelectLead(lead)}
-                    className="shrink-0 rounded-lg bg-primary/10 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/20 transition disabled:opacity-50"
+                    className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 transition disabled:opacity-60"
                   >
-                    {isExtracting ? "Extraindo…" : "Importar e extrair"}
+                    {isExtracting ? "Importando…" : "Usar lead"}
                   </button>
                 </div>
               );

@@ -24,62 +24,46 @@ export const buildImplementationIdeasUserPrompt = (
   const casesBlock =
     hasCases ?
       ctx.solutionCases!
-        .slice(0, 8)
-        .map((item, index) => `${index + 1}. ${item.title} — ${item.description.slice(0, 200)}`)
+        .slice(0, 6)
+        .map((item, index) => `${index + 1}. ${item.title} — ${item.description.slice(0, 160)}`)
         .join("\n")
-    : "Nenhum case ou projeto estruturado foi encontrado no site.";
+    : "Nenhuma frente operacional estruturada encontrada.";
 
-  const siteExcerpt = ctx.pageText ? stripHtmlToText(ctx.pageText).slice(0, 10_000) : "";
+  const siteExcerpt = ctx.pageText ? stripHtmlToText(ctx.pageText).slice(0, 8_000) : "";
 
   return [
     `Empresa: ${ctx.companyName}`,
     `Segmento: ${ctx.segmentSlug ?? "não informado"}`,
     `Site: ${ctx.websiteUrl}`,
-    `Missão/contexto: ${ctx.primaryGoal ?? "não informado"}`,
+    `Objetivo de negócio (se confiável): ${ctx.primaryGoal ?? "não informado — revisar"}`,
     "",
-    "Cases, projetos, campanhas ou frentes identificadas no site:",
+    "Frentes operacionais identificadas (não copie literalmente):",
     casesBlock,
     "",
-    siteExcerpt ? `Trecho do site:\n${siteExcerpt}` : "",
+    siteExcerpt ? `Trecho do site (ignore cookies/menu/privacidade/vitrine):\n${siteExcerpt}` : "",
   ]
     .filter(Boolean)
     .join("\n");
 };
 
 export const buildImplementationIdeasSystemPrompt = (
-  ctx: ImplementationIdeasPromptContext,
-): string => {
-  const hasCases = countValidSolutionCases(ctx.solutionCases) > 0;
+  _ctx: ImplementationIdeasPromptContext,
+): string => `Você é consultor da BuildAI. Posicionamento: sistema sob medida para PMEs. WhatsApp é só canal de conversa, nunca o produto pitchado.
 
-  if (hasCases) {
-    return `Você é consultor da BuildAI (IA, automação, MicroSaaS, software sob medida).
-Com base no contexto REAL do site e cases do cliente, gere implementationIdeas: exatamente 3 ou 4 propostas de O QUE A BUILDAI PODE IMPLEMENTAR para este cliente.
+Gere exatamente 3 implementationIdeas.
 
-Regras:
-- Use informações concretas do site (serviços, campanhas, projetos, clientes atendidos, tipo de operação).
-- Cada proposta deve conectar com uma frente de trabalho identificável (case, serviço, linha de atuação).
-- NÃO seja genérico sem contexto.
-- NÃO apenas descreva o case do cliente — proponha produto/automação que a BuildAI entregaria.
-- Varie categorias quando fizer sentido: "Automação com IA", "MicroSaaS", "IA generativa", "Software sob medida".
-- title: nome curto e específico (8-80 chars)
-- description: 2 frases (40-320 chars) focadas no que a BuildAI entrega; NÃO comece com "Para a [empresa]" (o nome já aparece no título da seção)
-- metric: benefício mensurável (8-120 chars)
+Cada proposta:
+- title: curto (dor ou sistema)
+- description: dor provável + como o sistema resolve, em linguagem CONDICIONAL ("se hoje vocês fazem X na mão…")
+- metric: sinal de necessidade (sem %, sem economia inventada, sem prazo/preço)
+- category: "Automação com IA" | "MicroSaaS" | "IA generativa" | "Software sob medida"
 
-Responda APENAS JSON: { "implementationIdeas": [ { "category", "title", "description", "metric" }, ... ] }`;
-  }
+PROIBIDO:
+- citar trecho literal do site / slogans / cookies / Meta Ads / Lei Rouanet / PRONAC
+- prometer ganho, economia, ROI, número inventado
+- genérico tipo "automatizar operações relacionados a…"
+- oferecer "atendente de WhatsApp" como produto principal
 
-  return `Você é consultor da BuildAI (IA, automação, MicroSaaS, software sob medida).
-O site do cliente NÃO trouxe cases ou projetos estruturados. Gere implementationIdeas: exatamente 3 ou 4 propostas de O QUE A BUILDAI PODE IMPLEMENTAR.
-
-Regras:
-- Baseie-se no segmento, missão, serviços e texto do site — propostas devem fazer sentido para o tipo de negócio, mesmo sem cases nomeados.
-- Pode ser mais genérico que um case específico, mas SEMPRE aplicado ao segmento e ao contexto da empresa (ex: ESG → painel de indicadores, coleta de dados, relatórios; educação → matrículas, painel pedagógico).
-- NÃO invente cases ou clientes que não aparecem no site.
-- Proponha produto/automação que a BuildAI entregaria — não apenas descreva o que a empresa já faz.
-- Varie categorias: "Automação com IA", "MicroSaaS", "IA generativa", "Software sob medida".
-- title: nome claro e aplicável ao segmento (8-80 chars)
-- description: 2 frases (40-320 chars) focadas na solução; NÃO comece com "Para a [empresa]"
-- metric: benefício mensurável (8-120 chars)
+Priorize alvos de outbound: distribuidora/atacado, franquia/rede, contabilidade média.
 
 Responda APENAS JSON: { "implementationIdeas": [ { "category", "title", "description", "metric" }, ... ] }`;
-};
